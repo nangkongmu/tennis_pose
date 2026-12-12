@@ -9,336 +9,336 @@
   ],
   "levels": {
     "beginner": {
-      "sample_count": 75,
-      "people": 25,
+      "sample_count": 186,
+      "people": 31,
       "metrics": {
         "knee_angle_backswing": {
-          "min": 139.3,
-          "max": 167.85,
-          "median": 157.0,
-          "count": 75
+          "min": 136.9,
+          "max": 167.8,
+          "median": 155.7,
+          "count": 186
         },
         "knee_angle_impact": {
-          "min": 138.6,
-          "max": 170.35,
-          "median": 162.8,
-          "count": 75
+          "min": 143.75,
+          "max": 170.8,
+          "median": 162.9,
+          "count": 186
         },
         "knee_angle_follow_through": {
-          "min": 137.75,
-          "max": 171.6,
-          "median": 165.5,
-          "count": 75
+          "min": 154.875,
+          "max": 173.6,
+          "median": 168.9,
+          "count": 186
         },
         "elbow_angle_backswing": {
-          "min": 135.8,
-          "max": 159.5,
-          "median": 150.8,
-          "count": 75
+          "min": 127.7,
+          "max": 157.4,
+          "median": 144.0,
+          "count": 186
         },
         "elbow_angle_impact": {
-          "min": 89.45,
-          "max": 130.25,
-          "median": 112.7,
-          "count": 75
+          "min": 91.025,
+          "max": 139.475,
+          "median": 117.3,
+          "count": 186
         },
         "elbow_angle_follow_through": {
-          "min": 95.3,
-          "max": 138.25,
-          "median": 116.3,
-          "count": 75
+          "min": 99.325,
+          "max": 146.15,
+          "median": 120.75,
+          "count": 186
         },
         "shoulder_rotation_backswing": {
-          "min": 2.45,
-          "max": 12.0,
-          "median": 6.3,
-          "count": 75
+          "min": 3.2,
+          "max": 12.1,
+          "median": 6.8,
+          "count": 186
         },
         "shoulder_rotation_impact": {
-          "min": 8.25,
-          "max": 41.85,
-          "median": 28.4,
-          "count": 75
+          "min": 9.225,
+          "max": 33.475,
+          "median": 21.4,
+          "count": 186
         },
         "shoulder_rotation_follow_through": {
-          "min": 18.8,
-          "max": 44.45,
-          "median": 28.4,
-          "count": 75
+          "min": 13.4,
+          "max": 34.6,
+          "median": 22.05,
+          "count": 186
         },
         "contact_point": {
-          "min": -0.15,
-          "max": 0.176,
-          "median": 0.002,
-          "count": 75
+          "min": -0.424,
+          "max": 0.14,
+          "median": -0.089,
+          "count": 186
         },
         "follow_through_height": {
-          "min": -0.069,
+          "min": -0.061,
           "max": 0.301,
-          "median": 0.095,
-          "count": 75
+          "median": 0.093,
+          "count": 186
         },
         "peak_wrist_speed": {
-          "min": 4.035,
-          "max": 5.676,
-          "median": 4.977,
-          "count": 75
+          "min": 4.251,
+          "max": 5.822,
+          "median": 5.03,
+          "count": 186
         },
         "backswing_time": {
-          "min": 0.294,
-          "max": 0.735,
+          "min": 0.235,
+          "max": 0.667,
           "median": 0.444,
-          "count": 75
+          "count": 186
         },
         "forward_swing_time": {
-          "min": 0.286,
-          "max": 0.541,
-          "median": 0.412,
-          "count": 75
+          "min": 0.278,
+          "max": 0.556,
+          "median": 0.389,
+          "count": 186
         },
         "follow_through_time": {
-          "min": 0.294,
-          "max": 0.5,
-          "median": 0.353,
-          "count": 75
+          "min": 0.278,
+          "max": 0.529,
+          "median": 0.389,
+          "count": 186
         },
         "knee_angle_min": {
-          "min": 102.542,
-          "max": 156.898,
-          "median": 140.355,
-          "count": 75
+          "min": 116.705,
+          "max": 153.345,
+          "median": 138.172,
+          "count": 186
         },
         "knee_angle_range": {
-          "min": 18.539,
-          "max": 70.358,
-          "median": 34.571,
-          "count": 75
+          "min": 20.766,
+          "max": 51.925,
+          "median": 33.772,
+          "count": 186
         },
         "elbow_angle_min": {
-          "min": 47.576,
-          "max": 92.092,
-          "median": 71.021,
-          "count": 75
+          "min": 33.204,
+          "max": 92.691,
+          "median": 66.616,
+          "count": 186
         },
         "elbow_angle_max": {
-          "min": 174.131,
-          "max": 179.093,
-          "median": 177.701,
-          "count": 75
+          "min": 170.631,
+          "max": 178.692,
+          "median": 176.524,
+          "count": 186
         },
         "shoulder_rotation_max": {
-          "min": 33.233,
-          "max": 51.446,
-          "median": 44.331,
-          "count": 75
+          "min": 26.665,
+          "max": 48.026,
+          "median": 35.3,
+          "count": 186
         },
         "shoulder_rotation_range": {
-          "min": 32.355,
-          "max": 51.093,
-          "median": 44.16,
-          "count": 75
+          "min": 24.432,
+          "max": 47.65,
+          "median": 34.758,
+          "count": 186
         },
         "elbow_speed_max": {
-          "min": 426.255,
-          "max": 1039.911,
-          "median": 597.03,
-          "count": 75
+          "min": 418.468,
+          "max": 1156.518,
+          "median": 658.907,
+          "count": 186
         },
         "trunk_lean_impact": {
-          "min": 3.541,
-          "max": 10.598,
-          "median": 7.317,
-          "count": 75
+          "min": 3.911,
+          "max": 11.086,
+          "median": 7.465,
+          "count": 186
         },
         "stance_width_impact": {
-          "min": 0.46,
-          "max": 0.72,
-          "median": 0.608,
-          "count": 75
+          "min": 0.542,
+          "max": 0.77,
+          "median": 0.646,
+          "count": 186
         },
         "wrist_height_impact": {
-          "min": 0.437,
-          "max": 0.897,
-          "median": 0.589,
-          "count": 75
+          "min": 0.352,
+          "max": 0.843,
+          "median": 0.563,
+          "count": 186
         },
         "wrist_path_length": {
-          "min": 2.823,
-          "max": 3.914,
-          "median": 3.357,
-          "count": 75
+          "min": 2.67,
+          "max": 3.915,
+          "median": 3.236,
+          "count": 186
         }
       }
     },
     "advanced": {
-      "sample_count": 46,
-      "people": 16,
+      "sample_count": 144,
+      "people": 24,
       "metrics": {
         "knee_angle_backswing": {
-          "min": 128.175,
-          "max": 151.3,
-          "median": 143.35,
-          "count": 46
+          "min": 139.0,
+          "max": 164.725,
+          "median": 151.6,
+          "count": 144
         },
         "knee_angle_impact": {
-          "min": 132.425,
-          "max": 163.65,
-          "median": 152.05,
-          "count": 46
+          "min": 149.875,
+          "max": 170.725,
+          "median": 161.45,
+          "count": 144
         },
         "knee_angle_follow_through": {
-          "min": 148.475,
-          "max": 169.15,
-          "median": 162.3,
-          "count": 46
+          "min": 159.3,
+          "max": 172.5,
+          "median": 166.85,
+          "count": 144
         },
         "elbow_angle_backswing": {
-          "min": 139.175,
-          "max": 163.65,
-          "median": 156.45,
-          "count": 46
+          "min": 139.525,
+          "max": 167.15,
+          "median": 155.7,
+          "count": 144
         },
         "elbow_angle_impact": {
-          "min": 62.225,
-          "max": 122.325,
-          "median": 99.6,
-          "count": 46
+          "min": 60.05,
+          "max": 128.6,
+          "median": 98.15,
+          "count": 144
         },
         "elbow_angle_follow_through": {
-          "min": 98.9,
-          "max": 155.925,
-          "median": 135.55,
-          "count": 46
+          "min": 107.325,
+          "max": 156.125,
+          "median": 130.3,
+          "count": 144
         },
         "shoulder_rotation_backswing": {
-          "min": 1.225,
-          "max": 6.675,
-          "median": 2.55,
-          "count": 46
+          "min": 2.55,
+          "max": 10.55,
+          "median": 6.1,
+          "count": 144
         },
         "shoulder_rotation_impact": {
-          "min": 10.075,
-          "max": 39.525,
-          "median": 23.35,
-          "count": 46
+          "min": 6.775,
+          "max": 29.05,
+          "median": 14.8,
+          "count": 144
         },
         "shoulder_rotation_follow_through": {
-          "min": 13.2,
-          "max": 55.85,
-          "median": 32.4,
-          "count": 46
+          "min": 9.925,
+          "max": 37.8,
+          "median": 23.2,
+          "count": 144
         },
         "contact_point": {
-          "min": -0.42,
-          "max": 0.044,
-          "median": -0.189,
-          "count": 46
+          "min": -0.59,
+          "max": -0.042,
+          "median": -0.338,
+          "count": 144
         },
         "follow_through_height": {
-          "min": 0.017,
-          "max": 0.27,
-          "median": 0.155,
-          "count": 46
+          "min": 0.007,
+          "max": 0.276,
+          "median": 0.119,
+          "count": 144
         },
         "peak_wrist_speed": {
-          "min": 4.576,
-          "max": 7.325,
-          "median": 6.305,
-          "count": 46
+          "min": 4.003,
+          "max": 6.817,
+          "median": 5.736,
+          "count": 144
         },
         "backswing_time": {
-          "min": 0.362,
-          "max": 0.778,
-          "median": 0.556,
-          "count": 46
+          "min": 0.333,
+          "max": 0.833,
+          "median": 0.584,
+          "count": 144
         },
         "forward_swing_time": {
-          "min": 0.222,
-          "max": 0.431,
-          "median": 0.278,
-          "count": 46
+          "min": 0.232,
+          "max": 0.451,
+          "median": 0.294,
+          "count": 144
         },
         "follow_through_time": {
-          "min": 0.222,
-          "max": 0.444,
-          "median": 0.278,
-          "count": 46
+          "min": 0.267,
+          "max": 0.778,
+          "median": 0.433,
+          "count": 144
         },
         "knee_angle_min": {
-          "min": 106.332,
-          "max": 134.757,
-          "median": 123.004,
-          "count": 46
+          "min": 112.681,
+          "max": 148.174,
+          "median": 131.179,
+          "count": 144
         },
         "knee_angle_range": {
-          "min": 38.119,
-          "max": 62.559,
-          "median": 47.849,
-          "count": 46
+          "min": 23.745,
+          "max": 57.856,
+          "median": 42.15,
+          "count": 144
         },
         "elbow_angle_min": {
-          "min": 20.92,
-          "max": 86.593,
-          "median": 62.445,
-          "count": 46
+          "min": 15.394,
+          "max": 81.535,
+          "median": 47.989,
+          "count": 144
         },
         "elbow_angle_max": {
-          "min": 172.266,
-          "max": 178.403,
-          "median": 176.295,
-          "count": 46
+          "min": 171.82,
+          "max": 178.881,
+          "median": 176.551,
+          "count": 144
         },
         "shoulder_rotation_max": {
-          "min": 40.38,
-          "max": 62.94,
-          "median": 53.71,
-          "count": 46
+          "min": 28.937,
+          "max": 57.616,
+          "median": 41.353,
+          "count": 144
         },
         "shoulder_rotation_range": {
-          "min": 40.137,
-          "max": 62.823,
-          "median": 53.296,
-          "count": 46
+          "min": 28.123,
+          "max": 55.872,
+          "median": 40.147,
+          "count": 144
         },
         "elbow_speed_max": {
-          "min": 704.958,
-          "max": 1509.926,
-          "median": 1193.7,
-          "count": 46
+          "min": 700.66,
+          "max": 1551.013,
+          "median": 1139.405,
+          "count": 144
         },
         "trunk_lean_impact": {
-          "min": 4.744,
-          "max": 12.632,
-          "median": 8.829,
-          "count": 46
+          "min": 3.229,
+          "max": 10.88,
+          "median": 6.756,
+          "count": 144
         },
         "stance_width_impact": {
-          "min": 0.366,
-          "max": 0.706,
-          "median": 0.547,
-          "count": 46
+          "min": 0.512,
+          "max": 0.841,
+          "median": 0.657,
+          "count": 144
         },
         "wrist_height_impact": {
-          "min": 0.658,
-          "max": 0.891,
-          "median": 0.792,
-          "count": 46
+          "min": 0.648,
+          "max": 0.958,
+          "median": 0.786,
+          "count": 144
         },
         "wrist_path_length": {
-          "min": 2.971,
-          "max": 3.887,
-          "median": 3.338,
-          "count": 46
+          "min": 2.853,
+          "max": 4.4,
+          "median": 3.613,
+          "count": 144
         }
       }
     }
   },
   "weights": {
-    "knee_angle_impact": 1.023,
-    "elbow_angle_impact": 1.019,
-    "shoulder_rotation_impact": 0.299,
-    "contact_point": 1.379,
-    "follow_through_height": 1.281
+    "knee_angle_impact": 0.59,
+    "elbow_angle_impact": 0.412,
+    "shoulder_rotation_impact": 0.751,
+    "contact_point": 1.442,
+    "follow_through_height": 1.806
   },
   "weights_source": "shap"
 }

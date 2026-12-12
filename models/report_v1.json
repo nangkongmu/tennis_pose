@@ -1,76 +1,76 @@
 {
   "version": "v1",
   "provisional": true,
-  "samples": 121,
-  "people": 41,
+  "samples": 330,
+  "people": 55,
   "per_level": {
     "advanced": {
-      "swings": 46,
-      "people": 16
+      "swings": 144,
+      "people": 24
     },
     "beginner": {
-      "swings": 75,
-      "people": 25
+      "swings": 186,
+      "people": 31
     }
   },
   "cv": {
     "n_splits": 5,
     "fold_accuracy": [
-      0.68,
-      0.833,
-      0.875,
-      0.542,
-      0.417
+      0.727,
+      0.682,
+      0.652,
+      0.515,
+      0.515
     ],
-    "accuracy": 0.669,
+    "accuracy": 0.618,
     "classes": [
       "advanced",
       "beginner"
     ],
     "confusion_matrix": [
       [
-        26,
-        20
+        75,
+        69
       ],
       [
-        20,
-        55
+        57,
+        129
       ]
     ]
   },
   "shap_importance": {
-    "elbow_speed_max": 1.1562367943829055,
-    "knee_angle_min": 1.0135059560469308,
-    "peak_wrist_speed": 0.9527934382815838,
-    "shoulder_rotation_backswing": 0.8870270932002158,
-    "follow_through_time": 0.720472229486872,
-    "knee_angle_backswing": 0.6396933752347994,
-    "shoulder_rotation_follow_through": 0.46089738421992565,
-    "contact_point": 0.4561061698300781,
-    "shoulder_rotation_max": 0.4308720800031672,
-    "follow_through_height": 0.4236182173946012,
-    "shoulder_rotation_range": 0.40304818365095607,
-    "trunk_lean_impact": 0.34695294672040106,
-    "knee_angle_impact": 0.3381889565181162,
-    "elbow_angle_impact": 0.3368767133561521,
-    "knee_angle_range": 0.32604459922714685,
-    "wrist_height_impact": 0.31263117951578756,
-    "elbow_angle_max": 0.24640686982475477,
-    "knee_angle_follow_through": 0.2150566789724482,
-    "elbow_angle_follow_through": 0.19560267783588273,
-    "stance_width_impact": 0.15534925886560638,
-    "wrist_path_length": 0.13197132922592206,
-    "forward_swing_time": 0.11179942660564438,
-    "elbow_angle_min": 0.1081934984232604,
-    "shoulder_rotation_impact": 0.09311769940529427,
-    "elbow_angle_backswing": 0.08044559127107637,
-    "backswing_time": 0.07594251043091105
+    "wrist_height_impact": 1.0176771863875191,
+    "peak_wrist_speed": 0.8668885203155724,
+    "elbow_angle_backswing": 0.6847967030085044,
+    "follow_through_height": 0.6225571890108311,
+    "elbow_speed_max": 0.5166965596806132,
+    "contact_point": 0.49703384436300085,
+    "wrist_path_length": 0.4175645993254121,
+    "knee_angle_backswing": 0.3503767731070095,
+    "knee_angle_follow_through": 0.33749229178881135,
+    "elbow_angle_max": 0.317973317662285,
+    "follow_through_time": 0.28210869806475103,
+    "shoulder_rotation_impact": 0.2587280485678882,
+    "forward_swing_time": 0.2295742387998244,
+    "trunk_lean_impact": 0.2185791178509436,
+    "elbow_angle_follow_through": 0.21412755776310607,
+    "backswing_time": 0.20975821667659908,
+    "shoulder_rotation_backswing": 0.20388453973423304,
+    "knee_angle_impact": 0.20337058821338014,
+    "stance_width_impact": 0.1746942817626632,
+    "knee_angle_range": 0.17004890908850467,
+    "shoulder_rotation_max": 0.15826038237716467,
+    "shoulder_rotation_follow_through": 0.14264561490179353,
+    "elbow_angle_impact": 0.14186564535840177,
+    "knee_angle_min": 0.11208694569940546,
+    "elbow_angle_min": 0.1042624200521212,
+    "shoulder_rotation_range": 0.06535982815070246
   },
   "core_weights": {
-    "knee_angle_impact": 1.023,
-    "elbow_angle_impact": 1.019,
-    "shoulder_rotation_impact": 0.299,
-    "contact_point": 1.379,
-    "follow_through_height": 1.281
+    "knee_angle_impact": 0.59,
+    "elbow_angle_impact": 0.412,
+    "shoulder_rotation_impact": 0.751,
+    "contact_point": 1.442,
+    "follow_through_height": 1.806
   }
 }

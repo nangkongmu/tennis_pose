@@ -48,3 +48,4 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+models/*.task

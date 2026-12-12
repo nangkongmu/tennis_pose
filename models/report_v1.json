@@ -1,0 +1,76 @@
+{
+  "version": "v1",
+  "provisional": true,
+  "samples": 330,
+  "people": 55,
+  "per_level": {
+    "advanced": {
+      "swings": 144,
+      "people": 24
+    },
+    "beginner": {
+      "swings": 186,
+      "people": 31
+    }
+  },
+  "cv": {
+    "n_splits": 5,
+    "fold_accuracy": [
+      0.727,
+      0.682,
+      0.652,
+      0.515,
+      0.515
+    ],
+    "accuracy": 0.618,
+    "classes": [
+      "advanced",
+      "beginner"
+    ],
+    "confusion_matrix": [
+      [
+        75,
+        69
+      ],
+      [
+        57,
+        129
+      ]
+    ]
+  },
+  "shap_importance": {
+    "wrist_height_impact": 1.0176771863875191,
+    "peak_wrist_speed": 0.8668885203155724,
+    "elbow_angle_backswing": 0.6847967030085044,
+    "follow_through_height": 0.6225571890108311,
+    "elbow_speed_max": 0.5166965596806132,
+    "contact_point": 0.49703384436300085,
+    "wrist_path_length": 0.4175645993254121,
+    "knee_angle_backswing": 0.3503767731070095,
+    "knee_angle_follow_through": 0.33749229178881135,
+    "elbow_angle_max": 0.317973317662285,
+    "follow_through_time": 0.28210869806475103,
+    "shoulder_rotation_impact": 0.2587280485678882,
+    "forward_swing_time": 0.2295742387998244,
+    "trunk_lean_impact": 0.2185791178509436,
+    "elbow_angle_follow_through": 0.21412755776310607,
+    "backswing_time": 0.20975821667659908,
+    "shoulder_rotation_backswing": 0.20388453973423304,
+    "knee_angle_impact": 0.20337058821338014,
+    "stance_width_impact": 0.1746942817626632,
+    "knee_angle_range": 0.17004890908850467,
+    "shoulder_rotation_max": 0.15826038237716467,
+    "shoulder_rotation_follow_through": 0.14264561490179353,
+    "elbow_angle_impact": 0.14186564535840177,
+    "knee_angle_min": 0.11208694569940546,
+    "elbow_angle_min": 0.1042624200521212,
+    "shoulder_rotation_range": 0.06535982815070246
+  },
+  "core_weights": {
+    "knee_angle_impact": 0.59,
+    "elbow_angle_impact": 0.412,
+    "shoulder_rotation_impact": 0.751,
+    "contact_point": 1.442,
+    "follow_through_height": 1.806
+  }
+}

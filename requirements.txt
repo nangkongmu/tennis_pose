@@ -1,0 +1,21 @@
+# 분석 엔진·학습·서버 공통 패키지 (기획서 9장)
+# 설치: pip install -r requirements.txt
+mediapipe
+opencv-python
+numpy
+pandas
+lightgbm
+scikit-learn
+shap
+matplotlib
+fastapi
+uvicorn
+sqlalchemy
+celery
+redis
+boto3
+anthropic
+python-dotenv
+
+# 테스트
+pytest

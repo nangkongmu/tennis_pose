@@ -1,0 +1,50 @@
+# ===== 비밀 정보 (절대 올리지 않기) =====
+.env
+.env.*
+!.env.example
+
+# ===== 데이터·모델 (용량 큼, 개인 영상 포함) =====
+data/**
+!data/**/
+!data/**/.gitkeep
+models/*.pkl
+models/*.onnx
+models/*.pt
+*.mp4
+*.mov
+*.npy
+
+# ===== Python =====
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ===== Node / Expo =====
+node_modules/
+.expo/
+dist/
+web-build/
+app/android/
+app/ios/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+npm-debug.*
+yarn-error.*
+
+# ===== OS / 에디터 =====
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/

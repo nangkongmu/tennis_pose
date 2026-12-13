@@ -1,0 +1,15 @@
+.git
+.env
+.env.*
+venv
+.venv
+**/__pycache__
+**/.pytest_cache
+data
+app
+notebooks
+training
+*.mp4
+*.mov
+*.avi
+models/*.pkl

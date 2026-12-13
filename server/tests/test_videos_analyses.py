@@ -1,0 +1,115 @@
+from tests.conftest import signup_and_login, video_file
+
+
+def test_upload_then_get_result_json(client, auth, storage):
+    """완료 기준: 영상 업로드 → 분석 결과 JSON."""
+    r = client.post("/api/v1/videos/upload", headers=auth, files=video_file())
+    assert r.status_code == 202, r.text
+    analysis_id = r.json()["id"]
+
+    r = client.get(f"/api/v1/analyses/{analysis_id}", headers=auth)
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "done", body
+    assert 0 <= body["total_score"] <= 100
+    assert 25 <= body["impact_frame"] <= 35  # 합성 스윙의 임팩트는 30 근처
+    assert body["result_video_url"].startswith("http://storage.test/results/")
+    codes = {m["code"] for m in body["metrics"]}
+    assert codes == {"knee_flexion", "elbow_angle", "shoulder_rotation", "contact_point", "follow_through"}
+    for m in body["metrics"]:
+        assert len(m["reference"]) == 2 and m["reference"][0] <= m["reference"][1]
+    assert body["feedbacks"], "피드백이 최소 1개는 있어야 한다"
+    assert all(f["source"] == "rule" for f in body["feedbacks"])
+    assert [f["priority"] for f in body["feedbacks"]] == list(range(1, len(body["feedbacks"]) + 1))
+    # 결과 파일이 저장소에 올라갔다
+    assert any(k.endswith("skeleton.mp4") for k in storage.files)
+    assert any(k.endswith("keypoints.json") for k in storage.files)
+
+
+def test_beginner_gets_at_most_two_feedbacks(client, storage):
+    headers = signup_and_login(client, "b@test.com", skill_level="beginner")
+    aid = client.post("/api/v1/videos/upload", headers=headers, files=video_file()).json()["id"]
+    body = client.get(f"/api/v1/analyses/{aid}", headers=headers).json()
+    assert body["target_level"] in ("intermediate", "advanced")  # 한 단계 위
+    assert len(body["feedbacks"]) <= 2
+
+
+def test_presigned_flow(client, auth, storage):
+    r = client.post("/api/v1/videos/upload-url", headers=auth, json={"filename": "my swing.MOV"})
+    assert r.status_code == 200
+    path = r.json()["storage_path"]
+    assert path.startswith("videos/") and path.endswith(".mov")
+
+    # 아직 안 올렸으면 등록 거절
+    r = client.post("/api/v1/videos", headers=auth, json={"storage_path": path})
+    assert r.status_code == 400
+
+    storage.files[path] = b"fake video"  # 앱이 업로드 URL 로 PUT 했다고 치기
+    r = client.post("/api/v1/videos", headers=auth,
+                    json={"storage_path": path, "source": "camera", "setup_check": {"full_body": True}})
+    assert r.status_code == 201, r.text
+    video_id = r.json()["id"]
+
+    r = client.post(f"/api/v1/videos/{video_id}/analyses", headers=auth)
+    assert r.status_code == 202
+    assert r.json()["status"] == "done"
+    assert client.get(f"/api/v1/videos/{video_id}", headers=auth).json()["fps"] == 30
+
+
+def test_bad_extension_and_foreign_path(client, auth):
+    r = client.post("/api/v1/videos/upload-url", headers=auth, json={"filename": "virus.exe"})
+    assert r.status_code == 400
+    r = client.post("/api/v1/videos", headers=auth, json={"storage_path": "videos/999/x.mp4"})
+    assert r.status_code == 400
+
+
+def test_failed_analysis_has_reason(client, auth):
+    aid = client.post("/api/v1/videos/upload", headers=auth, files=video_file(b"broken")).json()["id"]
+    body = client.get(f"/api/v1/analyses/{aid}", headers=auth).json()
+    assert body["status"] == "failed"
+    assert "사람" in body["error_message"]
+    assert body["metrics"] == [] and body["total_score"] is None
+
+
+def test_reanalysis_replaces_rows(client, auth):
+    aid = client.post("/api/v1/videos/upload", headers=auth, files=video_file()).json()["id"]
+    first = client.get(f"/api/v1/analyses/{aid}", headers=auth).json()
+    r = client.post(f"/api/v1/videos/{first['video_id']}/analyses", headers=auth)
+    assert r.json()["id"] == aid
+    again = client.get(f"/api/v1/analyses/{aid}", headers=auth).json()
+    assert len(again["metrics"]) == len(first["metrics"]) == 5
+
+
+def test_other_user_cannot_see(client, auth):
+    aid = client.post("/api/v1/videos/upload", headers=auth, files=video_file()).json()["id"]
+    other = signup_and_login(client, "c@test.com")
+    assert client.get(f"/api/v1/analyses/{aid}", headers=other).status_code == 404
+    vid = client.get(f"/api/v1/analyses/{aid}", headers=auth).json()["video_id"]
+    assert client.delete(f"/api/v1/videos/{vid}", headers=other).status_code == 404
+
+
+def test_history_stats_and_delete(client, auth, storage):
+    ids = [client.post("/api/v1/videos/upload", headers=auth, files=video_file()).json()["id"] for _ in range(3)]
+
+    page = client.get("/api/v1/analyses?page=1&size=2", headers=auth).json()
+    assert page["total"] == 3 and len(page["items"]) == 2
+    assert page["items"][0]["id"] == ids[-1]  # 최신 먼저
+
+    stats = client.get("/api/v1/analyses/stats", headers=auth).json()
+    assert [p["analysis_id"] for p in stats["total_score"]] == ids  # 오래된 것부터
+    assert len(stats["metrics"]["knee_flexion"]) == 3
+
+    vid = client.get(f"/api/v1/analyses/{ids[0]}", headers=auth).json()["video_id"]
+    before = len(storage.files)
+    assert client.delete(f"/api/v1/videos/{vid}", headers=auth).status_code == 204
+    assert client.get(f"/api/v1/analyses/{ids[0]}", headers=auth).status_code == 404
+    assert len(storage.files) == before - 3  # 원본, 관절 좌표, 스켈레톤 영상
+
+
+def test_references(client, auth):
+    refs = client.get("/api/v1/references", headers=auth).json()
+    assert len(refs) == 1
+    assert set(refs[0]["metric_ranges"]) >= {"knee_angle_impact", "contact_point"}
+    detail = client.get(f"/api/v1/references/{refs[0]['id']}", headers=auth).json()
+    assert len(detail["motion"]["pose"]) == 60  # 모범 동작 60프레임
+    assert client.get("/api/v1/references/999", headers=auth).status_code == 404

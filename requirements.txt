@@ -9,13 +9,18 @@ scikit-learn
 shap
 matplotlib
 fastapi
-uvicorn
-sqlalchemy
-celery
-redis
+uvicorn[standard]
+python-multipart
+pydantic[email]
+sqlalchemy>=2.0
+alembic
+psycopg[binary]
+celery[redis]
 boto3
-anthropic
+pyjwt
+bcrypt
 python-dotenv
+httpx
 
 # 테스트
 pytest

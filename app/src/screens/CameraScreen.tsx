@@ -1,0 +1,322 @@
+/**
+ * 실시간 촬영 가이드 (F1).
+ *
+ * 1. 카메라 화면을 0.7초마다 작은 사진으로 찍어 서버에 보내 전신·측면·거리를 판정받는다.
+ * 2. 폰 가속도 센서로 수평·흔들림을 본다.
+ * 3. 5가지가 모두 통과하면 테두리가 초록색이 되고 3초 뒤 자동으로 녹화 (5초).
+ * 4. 녹화가 끝나면 바로 올려서 분석 → 결과 화면.
+ * 멀리 서 있는 사람도 알 수 있게 안내를 소리로도 읽어 준다.
+ */
+import { CameraView, useCameraPermissions } from 'expo-camera';
+import { useKeepAwake } from 'expo-keep-awake';
+import { Accelerometer } from 'expo-sensors';
+import * as Speech from 'expo-speech';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import type { SetupCheckOut } from '../api/types';
+import {
+  type Accel,
+  allOk,
+  buildGuide,
+  firstMessage,
+  type GuideItem,
+  phoneTilt,
+  pickPictureSize,
+  setupSummary,
+  shakiness,
+} from '../camera/setupChecker';
+import SkeletonOverlay from '../components/SkeletonOverlay';
+import { Button, C, ErrorText, Page } from '../components/ui';
+import { useAppStore } from '../store/useAppStore';
+
+const CHECK_INTERVAL_MS = 700;
+const COUNTDOWN_SEC = 3;
+const RECORD_SEC = 5;
+const SPEAK_GAP_MS = 3500;
+
+type Phase = 'checking' | 'countdown' | 'recording' | 'uploading';
+
+function say(text: string) {
+  Speech.stop();
+  Speech.speak(text, { language: 'ko-KR', rate: 1.05 });
+}
+
+export default function CameraScreen() {
+  useKeepAwake();
+  const { api, replace, back } = useAppStore();
+  const [permission, requestPermission] = useCameraPermissions();
+  const { width } = useWindowDimensions();
+  const camH = (width * 4) / 3; // 카메라 사진 비율 3:4 (세로)
+
+  const camRef = useRef<CameraView>(null);
+  const [ready, setReady] = useState(false);
+  const [pictureSize, setPictureSize] = useState<string | undefined>();
+  const [phase, setPhase] = useState<Phase>('checking');
+  const phaseRef = useRef<Phase>('checking');
+  const [count, setCount] = useState(COUNTDOWN_SEC);
+  const [items, setItems] = useState<GuideItem[]>([]);
+  const [pose, setPose] = useState<SetupCheckOut | null>(null);
+  const [step, setStep] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [debug, setDebug] = useState('');
+  const [mode, setMode] = useState<'picture' | 'video'>('picture');
+
+  const poseRef = useRef<{ result: SetupCheckOut | null; at: number }>({ result: null, at: 0 });
+  const accelRef = useRef<Accel[]>([]);
+  const spokenRef = useRef<{ text: string; at: number }>({ text: '', at: 0 });
+  const summaryRef = useRef<Record<string, unknown> | null>(null);
+
+  const setPhaseBoth = useCallback((p: Phase) => {
+    phaseRef.current = p;
+    setPhase(p);
+  }, []);
+
+  // 화면을 나가면 말하던 것 멈춤
+  useEffect(() => () => void Speech.stop(), []);
+
+  // 가속도 센서 (20번/초)
+  useEffect(() => {
+    Accelerometer.setUpdateInterval(50);
+    const sub = Accelerometer.addListener(({ x, y, z }) => {
+      const now = Date.now();
+      const buf = accelRef.current;
+      buf.push({ x, y, z, t: now });
+      while (buf.length > 0 && now - buf[0].t > 2000) buf.shift();
+    });
+    return () => sub.remove();
+  }, []);
+
+  // 카메라 준비되면 검사용 사진 크기 고르기
+  const onReady = useCallback(async () => {
+    setReady(true);
+    if (pictureSize) return;
+    try {
+      const sizes = (await camRef.current?.getAvailablePictureSizesAsync()) ?? [];
+      setPictureSize(pickPictureSize(sizes));
+    } catch {
+      // 기본 크기로
+    }
+  }, [pictureSize]);
+
+  // 1) 사진 찍어 서버 판정 (checking·countdown 동안 반복)
+  useEffect(() => {
+    if (!ready) return;
+    let stop = false;
+    let failCount = 0;
+    (async () => {
+      while (!stop) {
+        const started = Date.now();
+        if (phaseRef.current === 'checking' || phaseRef.current === 'countdown') {
+          try {
+            const pic = await camRef.current?.takePictureAsync({ quality: 0.5, shutterSound: false });
+            if (pic && !stop) {
+              const result = await api().setupCheck(pic.uri);
+              poseRef.current = { result, at: Date.now() };
+              setPose(result);
+              failCount = 0;
+              setError(null);
+            }
+          } catch (e) {
+            failCount += 1;
+            if (failCount >= 3) setError(e instanceof Error ? e.message : String(e));
+          }
+        }
+        const wait = CHECK_INTERVAL_MS - (Date.now() - started);
+        await new Promise((r) => setTimeout(r, Math.max(100, wait)));
+      }
+    })();
+    return () => {
+      stop = true;
+    };
+  }, [ready, api]);
+
+  // 2) 0.25초마다 5가지 조건 계산, 안내 말하기, 카운트다운 시작·취소
+  useEffect(() => {
+    const id = setInterval(() => {
+      const now = Date.now();
+      const buf = accelRef.current;
+      const latest = buf.length ? buf[buf.length - 1] : null;
+      const shake = shakiness(buf, now);
+      const g = buildGuide(poseRef.current.result, now - poseRef.current.at, latest, shake);
+      setItems(g);
+      if (latest) {
+        const t = phoneTilt(latest);
+        setDebug(`기울기 ${t.roll.toFixed(1)}°/${t.pitch.toFixed(1)}° · 흔들림 ${shake?.toFixed(3) ?? '-'}`);
+      }
+
+      const ph = phaseRef.current;
+      if (ph === 'checking') {
+        if (allOk(g)) {
+          summaryRef.current = setupSummary(poseRef.current.result, g);
+          setCount(COUNTDOWN_SEC);
+          setPhaseBoth('countdown');
+          say('좋아요. 3초 뒤에 녹화를 시작해요');
+          spokenRef.current = { text: '', at: now };
+          return;
+        }
+        const msg = firstMessage(g);
+        const last = spokenRef.current;
+        if (msg && (msg !== last.text || now - last.at > SPEAK_GAP_MS) && now - last.at > 1500) {
+          say(msg);
+          spokenRef.current = { text: msg, at: now };
+        }
+      } else if (ph === 'countdown' && !allOk(g)) {
+        // 카운트다운 중에 조건이 깨지면 다시 처음부터
+        setPhaseBoth('checking');
+        say('다시 맞춰 볼게요');
+        spokenRef.current = { text: '', at: now };
+      }
+    }, 250);
+    return () => clearInterval(id);
+  }, [setPhaseBoth]);
+
+  // 3) 카운트다운 → 녹화
+  useEffect(() => {
+    if (phase !== 'countdown') return;
+    if (count <= 0) {
+      void startRecording();
+      return;
+    }
+    const id = setTimeout(() => {
+      if (phaseRef.current !== 'countdown') return;
+      if (count - 1 > 0) say(String(count - 1));
+      setCount(count - 1);
+    }, 1000);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, count]);
+
+  async function startRecording() {
+    const cam = camRef.current;
+    if (!cam) return;
+    if (!summaryRef.current || phaseRef.current === 'checking') {
+      // '그냥 바로 찍기'로 조건 통과 없이 찍을 때도 그때 상태를 남긴다
+      summaryRef.current = setupSummary(poseRef.current.result, items);
+    }
+    setPhaseBoth('recording');
+    // 사진 찍기와 동영상 녹화는 같은 카메라 모드에서 못 해서, 녹화 직전에 동영상 모드로 바꾼다
+    setMode('video');
+    await new Promise((r) => setTimeout(r, 1000));
+    say('시작! 스윙하세요');
+    try {
+      const video = await cam.recordAsync({ maxDuration: RECORD_SEC });
+      setMode('picture');
+      if (!video?.uri) throw new Error('녹화된 영상이 없어요');
+      say('녹화 끝. 분석할게요');
+      await upload(video.uri);
+    } catch (e) {
+      setMode('picture');
+      setError(e instanceof Error ? e.message : String(e));
+      setPhaseBoth('checking');
+    }
+  }
+
+  async function upload(uri: string) {
+    setPhaseBoth('uploading');
+    try {
+      const analysis = await api().uploadAndAnalyze(uri, 'swing.mp4', (s, p) =>
+        setStep(p !== undefined ? `${s} ${Math.round(p * 100)}%` : s), {
+        source: 'camera',
+        setupCheck: summaryRef.current,
+      });
+      replace({ name: 'result', analysisId: analysis.id });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      setStep(null);
+      setPhaseBoth('checking');
+    }
+  }
+
+  if (!permission) return <Page title="촬영"><Text>카메라 준비 중…</Text></Page>;
+  if (!permission.granted) {
+    return (
+      <Page title="촬영">
+        <Text style={styles.sub}>스윙을 찍으려면 카메라 권한이 필요해요.</Text>
+        <Button title="카메라 허용하기" onPress={requestPermission} />
+      </Page>
+    );
+  }
+
+  const passed = items.length > 0 && allOk(items);
+  const borderColor = phase === 'recording' ? '#D93025' : passed || phase === 'countdown' ? '#1E8E3E' : '#F9AB00';
+  const banner =
+    phase === 'countdown' ? `${count}`
+      : phase === 'recording' ? '● 녹화 중 — 스윙하세요'
+        : phase === 'uploading' ? step ?? '올리는 중…'
+          : firstMessage(items) ?? '좋아요!';
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      <View style={{ width, height: camH }}>
+        <CameraView
+          ref={camRef}
+          style={StyleSheet.absoluteFill}
+          facing="back"
+          mode={mode}
+          mute
+          animateShutter={false}
+          pictureSize={pictureSize}
+          onCameraReady={onReady}
+          onMountError={(e) => setError(e.message)}
+        />
+        {phase !== 'recording' && pose?.landmarks ? (
+          <SkeletonOverlay landmarks={pose.landmarks} width={width} height={camH} />
+        ) : null}
+        <View pointerEvents="none" style={[styles.border, { borderColor }]} />
+        <View style={styles.bannerBox} pointerEvents="none">
+          <Text style={[styles.banner, phase === 'countdown' && styles.countdown]}>{banner}</Text>
+        </View>
+      </View>
+
+      <View style={styles.panel}>
+        <View style={styles.chips}>
+          {items.map((it) => (
+            <View key={it.code} style={[styles.chip, { backgroundColor: it.ok ? '#E6F4EA' : '#FCE8E6' }]}>
+              <Text style={{ color: it.ok ? '#1E8E3E' : '#D93025', fontWeight: '600' }}>
+                {it.ok ? '✓' : '✗'} {it.label}
+              </Text>
+            </View>
+          ))}
+        </View>
+        <Text style={styles.debug}>{debug}</Text>
+        <ErrorText message={error} />
+        <View style={styles.row}>
+          {phase === 'recording' ? (
+            <Pressable style={styles.smallBtn} onPress={() => camRef.current?.stopRecording()}>
+              <Text style={styles.smallBtnText}>녹화 멈추기</Text>
+            </Pressable>
+          ) : null}
+          {phase === 'checking' ? (
+            <Pressable style={styles.smallBtn} onPress={() => void startRecording()}>
+              <Text style={styles.smallBtnText}>그냥 바로 찍기</Text>
+            </Pressable>
+          ) : null}
+          <Pressable style={styles.smallBtn} onPress={back} disabled={phase === 'uploading'}>
+            <Text style={styles.smallBtnText}>나가기</Text>
+          </Pressable>
+        </View>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: '#000' },
+  border: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderWidth: 8 },
+  bannerBox: { position: 'absolute', top: 16, left: 16, right: 16, alignItems: 'center' },
+  banner: {
+    color: '#fff', fontSize: 22, fontWeight: '700', textAlign: 'center',
+    backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10,
+  },
+  countdown: { fontSize: 72, paddingHorizontal: 30 },
+  panel: { flex: 1, padding: 12, gap: 8, backgroundColor: C.bg },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14 },
+  debug: { color: C.sub, fontSize: 12 },
+  sub: { color: C.sub, fontSize: 14 },
+  row: { flexDirection: 'row', gap: 8 },
+  smallBtn: { borderWidth: 1, borderColor: C.primary, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8 },
+  smallBtnText: { color: C.primary, fontWeight: '600' },
+});

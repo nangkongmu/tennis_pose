@@ -107,3 +107,19 @@ export type ReferenceMotion = {
 };
 
 export type ReferenceDetail = ReferenceOut & { motion: ReferenceMotion | null };
+
+/** 촬영 조건 검사 결과 (POST /setup-check, analysis/setup_checker.py). */
+export type SetupCheckCode = 'full_body' | 'side_view' | 'distance';
+export type SetupCheckItem = { code: string; ok: boolean; value: number | null; message: string };
+export type SetupCheckOut = {
+  person: boolean;
+  ok: boolean;
+  checks: SetupCheckItem[];
+  image_size: [number, number];
+  /** 33개 관절 [x(0~1), y(0~1), 신뢰도]. 사람이 없으면 null */
+  landmarks: [number, number, number][] | null;
+};
+
+/** 지표별 점수 추이 (GET /analyses/stats). 오래된 것부터. */
+export type StatPoint = { analysis_id: number; date: string; value: number | null; score: number | null };
+export type StatsOut = { total_score: StatPoint[]; metrics: Record<string, StatPoint[]> };

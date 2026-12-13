@@ -9,8 +9,10 @@ export type Screen =
   | { name: 'login' }
   | { name: 'home' }
   | { name: 'upload' }
+  | { name: 'camera' }
   | { name: 'result'; analysisId: number }
   | { name: 'history' }
+  | { name: 'compare'; beforeId: number; afterId: number }
   | { name: 'demo'; highlight?: string | null };
 
 const TOKEN_KEY = 'token';

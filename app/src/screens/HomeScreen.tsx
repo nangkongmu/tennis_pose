@@ -1,4 +1,4 @@
-/** 홈: 영상 분석, 기록, 모범 동작으로 가는 입구. */
+/** 홈: 촬영, 영상 분석, 기록, 모범 동작으로 가는 입구. */
 import { StyleSheet, Text } from 'react-native';
 
 import { Button, C, Card, Page } from '../components/ui';
@@ -15,11 +15,12 @@ export default function HomeScreen() {
       </Card>
       <Card>
         <Text style={styles.h}>포핸드 스윙 분석</Text>
-        <Text style={styles.sub}>옆에서 전신이 나오게 찍은 영상을 올리면 점수와 고칠 점을 알려드려요.</Text>
-        <Button title="영상 올려서 분석하기" onPress={() => go({ name: 'upload' })} />
+        <Text style={styles.sub}>옆에서 전신이 나오게 찍으면 점수와 고칠 점을 알려드려요.</Text>
+        <Button title="촬영 가이드로 찍기" onPress={() => go({ name: 'camera' })} />
+        <Button title="갤러리 영상 올리기" kind="ghost" onPress={() => go({ name: 'upload' })} />
       </Card>
       <Button title="모범 동작 보기" kind="ghost" onPress={() => go({ name: 'demo' })} />
-      <Button title="분석 기록" kind="ghost" onPress={() => go({ name: 'history' })} />
+      <Button title="기록·점수 변화" kind="ghost" onPress={() => go({ name: 'history' })} />
       <Button title="로그아웃" kind="ghost" onPress={logout} />
     </Page>
   );

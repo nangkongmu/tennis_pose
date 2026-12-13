@@ -1,11 +1,21 @@
 # 테니스 코치 앱 (Expo)
 
-로그인 → 영상 올리기 → 분석 결과(점수·피드백·스켈레톤 영상) → 2D 모범 동작.
-Expo Go 앱으로 바로 돌릴 수 있게 만들었다 (카메라 촬영 기능은 다음 단계, 개발 빌드 필요).
+로그인 → 촬영 가이드로 찍기(또는 영상 올리기) → 분석 결과(점수·피드백·스켈레톤 영상) → 2D 모범 동작 → 기록·점수 변화·두 스윙 비교.
+모두 **Expo Go** 앱으로 돌아간다 (개발 빌드 필요 없음).
+
+## 촬영 가이드 (F1) 동작 방식
+
+- 카메라 화면을 0.7초마다 작은 사진으로 찍어 서버(`POST /api/v1/setup-check`)로 보낸다.
+  서버가 MediaPipe로 관절을 찾아 **전신·측면·거리**를 판정한다 (`analysis/setup_checker.py`).
+- 폰 가속도 센서로 **수평(좌우 ±5°, 앞뒤 ±10°)·흔들림**을 본다 (`src/camera/setupChecker.ts`).
+- 5가지가 다 맞으면 테두리가 초록색 → 3초 카운트다운 → 5초 자동 녹화 → 바로 분석.
+- 멀리 서 있어도 알 수 있게 안내를 소리로 읽어 준다. 화면 아래 작은 글씨는 기울기·흔들림 숫자(기준 조정용).
+- 왜 폰 안에서 MediaPipe를 안 돌리나: 폰에서 직접 돌리려면 vision-camera + 네이티브 모듈이라 Expo Go로 안 되고
+  개발 빌드(Android Studio 설치)가 필요하다. 지금은 서버 판정으로 충분히 빠르다(사진 1장 약 0.02초 + 전송).
 
 ## 폰에서 실행 (Windows cmd, 폰은 USB 연결)
 
-1. 서버 켜기 (저장소 폴더에서): `docker compose up -d`
+1. 서버 켜기 (저장소 폴더에서): `docker compose up -d --build`  (서버 코드가 바뀌면 `--build`)
 2. 폰에 **Expo Go** 앱 설치 (Play 스토어)
 3. 앱 폴더로 가서 처음 한 번만 설치:
    ```
@@ -32,7 +42,9 @@ npm run typecheck  # 타입 검사
 ## 폴더
 
 - `App.tsx` 화면 전환 (stack 맨 위 화면을 그림)
-- `src/screens/` Login, Home, Upload, Result, History, Demo
+- `src/screens/` Login, Home, Camera(촬영 가이드), Upload, Result, History(기록·추이), Compare(두 스윙 비교), Demo
+- `src/camera/setupChecker.ts` 촬영 조건(수평·흔들림) 판정
+- `src/utils/trend.ts` 추이 그래프 좌표, 비교 표
 - `src/components/` DemoPlayer(모범 동작), ScoreCard, ui
 - `src/avatar/` 스켈레톤 계산(skeleton.ts), 기준 스윙 불러오기
 - `src/api/` 서버 통신, 응답 타입 (server/app/schemas 와 맞춤)

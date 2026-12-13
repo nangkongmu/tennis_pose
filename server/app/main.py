@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.db import get_sessionmaker
-from app.routers import analyses, auth, references, users, videos
+from app.routers import analyses, auth, references, setup_check, users, videos
 from app.services.references import sync_reference_data
 from app.services.storage import get_storage
 
@@ -36,7 +36,8 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="테니스 자세 코칭 API", version="0.1.0", lifespan=lifespan)
 
 API_PREFIX = "/api/v1"
-for r in (auth.router, users.router, videos.router, analyses.router, references.router):
+for r in (auth.router, users.router, videos.router, analyses.router, references.router,
+          setup_check.router):
     app.include_router(r, prefix=API_PREFIX)
 
 

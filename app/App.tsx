@@ -4,6 +4,8 @@ import { useEffect } from 'react';
 import { ActivityIndicator, BackHandler, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import CameraScreen from './src/screens/CameraScreen';
+import CompareScreen from './src/screens/CompareScreen';
 import DemoScreen from './src/screens/DemoScreen';
 import HistoryScreen from './src/screens/HistoryScreen';
 import HomeScreen from './src/screens/HomeScreen';
@@ -22,8 +24,12 @@ function CurrentScreen({ screen }: { screen: Screen }) {
       return <UploadScreen />;
     case 'result':
       return <ResultScreen key={screen.analysisId} analysisId={screen.analysisId} />;
+    case 'camera':
+      return <CameraScreen />;
     case 'history':
       return <HistoryScreen />;
+    case 'compare':
+      return <CompareScreen beforeId={screen.beforeId} afterId={screen.afterId} />;
     case 'demo':
       return <DemoScreen highlight={screen.highlight} />;
   }

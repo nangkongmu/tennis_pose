@@ -9,7 +9,9 @@ import type {
   AnalysisPage,
   ReferenceDetail,
   ReferenceOut,
+  SetupCheckOut,
   SignupIn,
+  StatsOut,
   TokenOut,
   UploadUrlOut,
   UserOut,
@@ -88,11 +90,32 @@ export class Api {
   listAnalyses(page = 1) {
     return this.request<AnalysisPage>(`/analyses?page=${page}&size=50`);
   }
+  stats() {
+    return this.request<StatsOut>('/analyses/stats');
+  }
   listReferences() {
     return this.request<ReferenceOut[]>('/references');
   }
   getReference(id: number) {
     return this.request<ReferenceDetail>(`/references/${id}`);
+  }
+
+  /** 촬영 조건 검사: 카메라 사진 한 장을 보내면 전신·측면·거리 판정을 받는다. */
+  async setupCheck(imageUri: string): Promise<SetupCheckOut> {
+    const form = new FormData();
+    // React Native 의 FormData 는 {uri, name, type} 으로 파일을 붙인다
+    form.append('image', { uri: imageUri, name: 'frame.jpg', type: 'image/jpeg' } as unknown as Blob);
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (this.token) headers.Authorization = `Bearer ${this.token}`;
+    let res: Response;
+    try {
+      res = await fetch(joinUrl(this.baseUrl, '/api/v1/setup-check'), { method: 'POST', headers, body: form });
+    } catch {
+      throw new ApiError(0, `서버(${this.baseUrl})에 연결할 수 없어요`);
+    }
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new ApiError(res.status, errorMessage(res.status, data));
+    return data as SetupCheckOut;
   }
 
   /**
@@ -103,6 +126,7 @@ export class Api {
     fileUri: string,
     fileName: string,
     onStep: (step: string, progress?: number) => void,
+    extra: { source?: 'camera' | 'upload'; setupCheck?: Record<string, unknown> | null } = {},
   ): Promise<AnalysisOut> {
     const ext = (fileName.split('.').pop() ?? 'mp4').toLowerCase();
     const contentType = ext === 'mov' ? 'video/quicktime' : 'video/mp4';
@@ -131,7 +155,12 @@ export class Api {
     onStep('영상 등록 중');
     const video = await this.request<VideoOut>('/videos', {
       method: 'POST',
-      body: { storage_path: up.storage_path, source: 'upload', stroke_type: 'forehand' },
+      body: {
+        storage_path: up.storage_path,
+        source: extra.source ?? 'upload',
+        stroke_type: 'forehand',
+        setup_check: extra.setupCheck ?? null,
+      },
     });
     onStep('분석 요청 중');
     return this.request<AnalysisOut>(`/videos/${video.id}/analyses`, { method: 'POST' });

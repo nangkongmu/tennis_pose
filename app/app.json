@@ -24,7 +24,14 @@
     },
     "plugins": [
       "expo-video",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "스윙을 촬영하려면 카메라가 필요해요",
+          "recordAudioAndroid": false
+        }
+      ]
     ]
   }
 }

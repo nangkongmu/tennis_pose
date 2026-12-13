@@ -1,0 +1,72 @@
+# 서버 전체 실행: docker compose up -d --build
+#   API 문서   http://localhost:8000/docs
+#   MinIO 화면 http://localhost:9001  (아이디 S3_ACCESS_KEY / 비밀번호 S3_SECRET_KEY)
+# 값은 .env 에서 읽는다 (.env.example 을 복사해서 만들기).
+
+x-server-env: &server-env
+  DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-tennis}:${POSTGRES_PASSWORD:-change_me}@db:5432/${POSTGRES_DB:-tennis_pose}
+  REDIS_URL: redis://redis:6379/0
+  S3_ENDPOINT_URL: http://minio:9000
+  # 폰·브라우저가 영상 URL 에 접속할 주소. 폰에서 쓰려면 http://PC의IP:9000 으로 바꾸기
+  S3_PUBLIC_ENDPOINT_URL: ${S3_PUBLIC_ENDPOINT_URL:-http://localhost:9000}
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
+  S3_SECRET_KEY: ${S3_SECRET_KEY:-change_me}
+  S3_BUCKET: ${S3_BUCKET:-tennis-videos}
+  JWT_SECRET: ${JWT_SECRET:-change_me_to_a_long_random_string}
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tennis}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-tennis_pose}
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tennis} -d ${POSTGRES_DB:-tennis_pose}"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 20
+
+  minio:
+    # 공식 minio/minio 이미지는 Docker Hub 에서 내려가서 커뮤니티 빌드(pgsty)를 쓴다. 사용법은 같다.
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-change_me}
+    ports: ["9000:9000", "9001:9001"]
+    volumes: [miniodata:/data]
+
+  api:
+    build: { context: ., dockerfile: server/Dockerfile }
+    image: tennis-pose-server
+    # 시작할 때 DB 테이블을 최신으로 맞춘 뒤 API 서버 실행
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    environment: *server-env
+    ports: ["8000:8000"]
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      minio: { condition: service_started }
+
+  worker:
+    build: { context: ., dockerfile: server/Dockerfile }
+    image: tennis-pose-server
+    # 분석은 무거워서 한 번에 하나씩
+    command: celery -A app.workers.celery_app worker --loglevel=info --concurrency=1
+    environment: *server-env
+    depends_on:
+      api: { condition: service_started }
+
+volumes:
+  pgdata:
+  miniodata:

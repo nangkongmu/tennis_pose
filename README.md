@@ -47,3 +47,39 @@ python -m analysis.coach data/thetis/forehand_flat/p5_foreflat_s1.avi --level in
 ```
 비교 기준은 '내 실력보다 한 단계 위'입니다. 초급은 피드백 2개(숫자 없이), 중급·상급은 3개(숫자 포함),
 상급은 기준 스윙과 구간별 비교(DTW)가 하나 더 붙습니다.
+
+## 서버 켜기 (Docker)
+Docker Desktop 을 켠 뒤, 저장소 폴더에서:
+```powershell
+copy .env.example .env          # 처음 한 번만 (이미 있으면 건너뛰기)
+docker compose up -d --build    # DB·Redis·MinIO·API·분석 워커 5개가 켜짐 (처음엔 5~10분)
+docker compose ps               # 모두 Up 인지 확인
+```
+- API 문서: http://localhost:8000/docs  (여기서 바로 눌러서 시험 가능)
+- MinIO 화면: http://localhost:9001  (아이디 `.env`의 S3_ACCESS_KEY, 비밀번호 S3_SECRET_KEY)
+- 끄기: `docker compose down`  (데이터는 남음) / 데이터까지 지우기: `docker compose down -v`
+- 워커 로그 보기: `docker compose logs -f worker`
+
+### 영상 올려서 결과 JSON 받아 보기
+```powershell
+.\venv\Scripts\Activate.ps1
+python server/scripts/try_upload.py data/thetis/forehand_flat/p1_foreflat_s1.avi
+```
+시험용 계정으로 로그인 → 영상 업로드 → 분석이 끝날 때까지 기다렸다가 결과 JSON 을 보여 줍니다
+(`data/preview/{영상이름}_server.json` 에도 저장). 맨 끝 주소를 브라우저에 붙이면 스켈레톤 영상이 나옵니다.
+
+### API 흐름 (앱이 쓸 순서, 모두 `/api/v1` 아래)
+1. `POST /auth/signup` → `POST /auth/login` 으로 토큰 받기
+2. `POST /videos/upload-url` → 받은 주소로 영상 PUT (MinIO 로 바로)
+3. `POST /videos` 업로드 완료 등록 → `POST /videos/{id}/analyses` 분석 요청
+4. `GET /analyses/{id}` 를 몇 초마다 확인 (`queued` → `processing` → `done`/`failed`)
+- 시험용 지름길: `POST /videos/upload` 에 파일을 바로 올리면 2~3을 한 번에 함
+- 그 밖에: `GET /analyses?page=1` 이력, `GET /analyses/stats` 추이, `DELETE /videos/{id}`, `GET /references`
+
+피드백은 규칙 문장만 씁니다 (Claude API 안 씀, `source` 는 항상 `rule`).
+폰에서 접속하려면 `.env` 의 `S3_PUBLIC_ENDPOINT_URL` 을 `http://PC의IP:9000` 으로 바꾸고 `docker compose up -d` 를 다시 하세요.
+
+### 서버 테스트
+```powershell
+pytest server/tests     # DB·MinIO 없이 도는 테스트 (SQLite + 가짜 저장소)
+```

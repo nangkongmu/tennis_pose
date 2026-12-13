@@ -1,0 +1,61 @@
+/** 화면에 보이는 한국어 이름과 색. */
+import type { AnalysisStatus, Level } from '../api/types';
+
+export const METRIC_LABELS: Record<string, string> = {
+  knee_flexion: '무릎 굽힘',
+  elbow_angle: '팔꿈치 각도',
+  shoulder_rotation: '어깨 회전',
+  contact_point: '타점',
+  follow_through: '팔로스루',
+};
+
+/** 지표 값의 단위 (각도는 °, 나머지는 몸 크기 대비 비율). */
+export const METRIC_UNITS: Record<string, string> = {
+  knee_flexion: '°',
+  elbow_angle: '°',
+  shoulder_rotation: '°',
+  contact_point: '',
+  follow_through: '',
+};
+
+export const LEVEL_LABELS: Record<Level, string> = {
+  beginner: '초급',
+  intermediate: '중급',
+  advanced: '상급',
+};
+
+export const STATUS_LABELS: Record<AnalysisStatus, string> = {
+  queued: '분석 대기 중',
+  processing: '분석 중',
+  done: '완료',
+  failed: '실패',
+};
+
+export function metricLabel(code: string): string {
+  return METRIC_LABELS[code] ?? code;
+}
+
+export function levelLabel(level: string | null | undefined): string {
+  return level && level in LEVEL_LABELS ? LEVEL_LABELS[level as Level] : '-';
+}
+
+/** 점수 색: 80 이상 초록, 50 이상 주황, 나머지 빨강. 점수 없으면 회색. */
+export function scoreColor(score: number | null | undefined): string {
+  if (score === null || score === undefined) return '#9AA0A6';
+  if (score >= 80) return '#1E8E3E';
+  if (score >= 50) return '#E37400';
+  return '#D93025';
+}
+
+export function formatValue(code: string, value: number | null): string {
+  if (value === null) return '-';
+  const unit = METRIC_UNITS[code] ?? '';
+  return unit === '°' ? `${Math.round(value)}°` : value.toFixed(2);
+}
+
+export function formatDate(iso: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}

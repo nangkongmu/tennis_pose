@@ -1,0 +1,23 @@
+import { formatValue, levelLabel, metricLabel, scoreColor } from '../utils/labels';
+
+describe('labels', () => {
+  it('지표 이름', () => {
+    expect(metricLabel('knee_flexion')).toBe('무릎 굽힘');
+    expect(metricLabel('new_metric')).toBe('new_metric');
+  });
+  it('실력 이름', () => {
+    expect(levelLabel('intermediate')).toBe('중급');
+    expect(levelLabel(null)).toBe('-');
+  });
+  it('점수 색', () => {
+    expect(scoreColor(90)).toBe('#1E8E3E');
+    expect(scoreColor(60)).toBe('#E37400');
+    expect(scoreColor(10)).toBe('#D93025');
+    expect(scoreColor(null)).toBe('#9AA0A6');
+  });
+  it('값 표시', () => {
+    expect(formatValue('elbow_angle', 152.6)).toBe('153°');
+    expect(formatValue('contact_point', 0.4567)).toBe('0.46');
+    expect(formatValue('elbow_angle', null)).toBe('-');
+  });
+});

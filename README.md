@@ -6,15 +6,45 @@
 - 서버: FastAPI + Celery + PostgreSQL
 - 분석: MediaPipe Pose + OpenCV
 
-## 시작하기 (Windows)
+## 처음부터 끝까지 한 번에 (빠른 시작)
+PC(Windows) + 안드로이드 폰(USB 연결) 기준. 처음 한 번만 하는 것은 ★ 표시.
+
 ```powershell
+# ★ 1. 받기·설치
 git clone https://github.com/nangkongmu/tennis_pose.git
 cd tennis_pose
 py -3.12 -m venv venv
 .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-copy .env.example .env   # 그리고 .env 에 실제 키 입력
+copy .env.example .env
+
+# 2. 서버 켜기 (Docker Desktop 먼저 켜기. 코드가 바뀌었으면 --build)
+docker compose up -d --build
+
+# 3. 통합 테스트: 서버가 처음부터 끝까지 도는지 확인 (아래 "통합 테스트" 참고)
+python server/scripts/e2e_check.py data/thetis/forehand_flat/p1_foreflat_s1.avi
+
+# 4. 폰 앱 켜기 (폰에 Expo Go 설치, USB 연결)
+cd app
+npm install        # ★ 처음 한 번
+npm run phone
 ```
+폰에서 앱이 뜨면: 회원가입 → **촬영 가이드로 찍기** (또는 영상 올리기) → 결과(점수·피드백·스켈레톤 영상·모범 동작) → **기록**.
+
+## 통합 테스트
+서버를 켠 상태에서 앱과 **똑같은 순서**로 요청을 보내 모든 기능을 한 번에 확인합니다.
+```powershell
+.\venv\Scripts\Activate.ps1
+python server/scripts/e2e_check.py data/thetis/forehand_flat/p1_foreflat_s1.avi                       # 초급으로
+python server/scripts/e2e_check.py data/thetis/forehand_flat/p5_foreflat_s1.avi --level intermediate  # 중급으로
+```
+확인하는 것 (단계마다 `[통과]`/`[실패]`, 마지막에 "모두 통과!"):
+1. 서버 연결 → 2. 회원가입·로그인 → 3. 모범 동작 데이터 → 4. 촬영 가이드 사진 검사(F1)
+→ 5. 영상 올리기(업로드 주소 → MinIO 로 PUT → 등록 → 분석 요청) → 6. 분석 끝날 때까지 기다리기
+→ 7. 점수·지표 5개·피드백·업로드 사전 검사(F2)·스켈레톤 영상·관절 좌표 → 8. 기록·추이(F5) → 9. 영상 삭제
+
+매번 새 시험 계정을 만들고 끝에 올린 영상을 지웁니다. 지우지 않으려면 `--keep`.
+코드만 시험하려면 (서버 없이): `pytest` (Python 전체), `cd app; npm test; npm run typecheck` (앱).
 
 자세한 설계와 규칙은 [CLAUDE.md](CLAUDE.md)를 보세요.
 
@@ -83,3 +113,45 @@ python server/scripts/try_upload.py data/thetis/forehand_flat/p1_foreflat_s1.avi
 ```powershell
 pytest server/tests     # DB·MinIO 없이 도는 테스트 (SQLite + 가짜 저장소)
 ```
+
+## 폰 앱
+자세한 내용은 [app/README.md](app/README.md). 요약: 서버 켜기 → `cd app` → `npm run phone`.
+
+### 업로드 사전 검사 (F2)
+영상을 올리면 서버가 **앞부분 1초**(스윙 전 준비 자세)로 전신·측면·거리를 먼저 봅니다.
+안 맞아도 분석은 하지만, 결과 화면 맨 위에 노란 경고("옆으로 서 주세요" 등)를 띄웁니다.
+결과 JSON 에서는 `details.setup_check` (`ok`, `warnings`).
+
+## 데모 영상 찍기
+폰 화면을 그대로 녹화합니다 (폰 USB 연결, 앱 켜 둔 상태).
+```powershell
+adb shell screenrecord --time-limit 180 /sdcard/demo.mp4   # 녹화 시작 (최대 3분, 멈추려면 Ctrl+C)
+#  → 폰에서: 로그인 → 촬영 가이드로 찍기 → 결과 → 모범 동작 → 기록 순서로 보여 주기
+adb pull /sdcard/demo.mp4 data/demo.mp4                     # PC 로 가져오기
+adb shell rm /sdcard/demo.mp4                               # 폰에서 지우기
+```
+`data/` 는 Git 에 올라가지 않으니 영상은 따로 공유하세요.
+
+## 배포: 폰에 앱 설치 (APK)
+Expo Go 없이 폰에 바로 깔리는 APK 를 만듭니다. Expo 계정(무료)이 필요하고, 빌드는 Expo 서버에서 합니다(약 10~20분).
+```powershell
+cd app
+npm install -g eas-cli      # ★ 처음 한 번
+eas login                   # ★ Expo 계정으로 로그인
+eas build -p android --profile apk
+```
+끝나면 나오는 링크(또는 QR)로 폰에서 APK 를 받아 설치합니다 ("출처를 알 수 없는 앱" 허용 필요).
+- APK 도 서버는 PC 에 있습니다. 폰을 USB 로 꽂고 `adb reverse tcp:8000 tcp:8000` 과 `adb reverse tcp:9000 tcp:9000` 을 한 뒤 쓰세요.
+- 다른 서버 주소를 쓰려면 로그인 화면의 "서버 주소" 를 바꾸거나 `app/eas.json` 의 `EXPO_PUBLIC_API_URL` 을 바꿔 다시 빌드합니다.
+- `http://` 주소로 접속할 수 있게 `app.json` 에 `usesCleartextTraffic` 을 켜 두었습니다 (정식 서버를 https 로 올리면 끌 것).
+- 서버를 인터넷(클라우드)에 올리는 것은 아직 안 했습니다. 올릴 때는 `.env` 의 비밀번호·`JWT_SECRET` 을 꼭 새로 바꾸세요.
+
+## 자주 나는 문제
+| 증상 | 해결 |
+|------|------|
+| 앱에서 "서버에 연결할 수 없어요" | `docker compose ps` 로 서버 확인 → USB 다시 꽂았으면 `npm run phone` 다시 |
+| 영상 올리기 실패 (포트 9000) | `adb reverse tcp:9000 tcp:9000` |
+| 분석이 계속 "대기 중" | 워커 확인: `docker compose logs -f worker` |
+| 분석 실패 "사람을 거의 찾지 못했어요" | 전신이 나오게 측면에서 다시 찍기 |
+| 서버 코드를 고쳤는데 그대로임 | `docker compose up -d --build` |
+| 통합 테스트 `[실패]` | 그 줄의 괄호 안 설명을 보고, 워커 로그 확인 |

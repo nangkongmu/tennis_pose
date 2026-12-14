@@ -134,6 +134,19 @@ def check_sequence(landmarks: np.ndarray, image_height: float, pass_ratio: float
     return {"person": any(r["person"] for r in results), "ok": all(c["ok"] for c in out), "checks": out}
 
 
+def check_video_start(landmarks: np.ndarray, fps: float, image_height: float, seconds: float = 1.0) -> dict:
+    """F2 업로드 사전 검사: 영상 앞부분(기본 1초, 스윙 전 준비 자세)으로 촬영 조건을 본다.
+
+    결과 모양은 check_sequence 와 같고, 실패 항목 안내 문장을 모은 warnings 가 붙는다.
+    """
+    n = max(1, int(round((fps or 30) * seconds)))
+    out = check_sequence(landmarks[:n], image_height)
+    out["frames"] = int(min(n, len(landmarks)))
+    msgs = [c["message"] for c in out["checks"] if not c["ok"] and c["message"]]
+    out["warnings"] = list(dict.fromkeys(msgs))  # 같은 문장은 한 번만
+    return out
+
+
 # ---------- 사진 한 장에서 관절 찾기 (MediaPipe IMAGE 모드) ----------
 _landmarker = None
 

@@ -3,7 +3,7 @@
 import numpy as np
 
 from analysis import landmarks as L
-from analysis.setup_checker import check_pose, check_sequence, height_ratio, side_ratio
+from analysis.setup_checker import check_pose, check_sequence, check_video_start, height_ratio, side_ratio
 
 H = 1000.0  # 화면 높이(px)
 
@@ -69,3 +69,23 @@ def test_sequence_majority():
     assert r["ok"]
     seq = np.stack([person(shoulder_gap=120)] * 3 + [person()])
     assert not check_sequence(seq, H)["ok"]
+
+
+def test_video_start_uses_first_second_only():
+    # 30fps: 앞 1초(30프레임)는 정면, 그 뒤(스윙)는 측면 → 앞부분만 보므로 측면 경고
+    seq = np.stack([person(shoulder_gap=120)] * 30 + [person()] * 60)
+    r = check_video_start(seq, fps=30, image_height=H)
+    assert r["frames"] == 30
+    assert not r["ok"]
+    assert r["warnings"] == ["옆으로 서 주세요"]
+
+
+def test_video_start_ok_has_no_warnings():
+    r = check_video_start(np.stack([person()] * 10), fps=30, image_height=H)
+    assert r["ok"] and r["warnings"] == [] and r["frames"] == 10
+
+
+def test_video_start_no_person():
+    seq = np.full((5, 33, 4), np.nan)
+    r = check_video_start(seq, fps=30, image_height=H)
+    assert not r["ok"] and not r["person"] and r["warnings"]

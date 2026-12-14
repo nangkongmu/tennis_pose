@@ -59,3 +59,13 @@ export function formatDate(iso: string | null): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
+
+/**
+ * F2 업로드 사전 검사 경고 문장. 서버가 영상 앞부분 1초로 본 결과(details.setup_check)에서 꺼낸다.
+ * 통과했거나 결과가 없으면 빈 배열.
+ */
+export function setupWarnings(details: Record<string, unknown> | null | undefined): string[] {
+  const sc = details?.setup_check as { ok?: boolean; warnings?: unknown } | undefined;
+  if (!sc || sc.ok !== false || !Array.isArray(sc.warnings)) return [];
+  return sc.warnings.filter((w): w is string => typeof w === 'string' && w.length > 0);
+}

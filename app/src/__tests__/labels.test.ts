@@ -1,4 +1,4 @@
-import { formatValue, levelLabel, metricLabel, scoreColor } from '../utils/labels';
+import { formatValue, levelLabel, metricLabel, scoreColor, setupWarnings } from '../utils/labels';
 
 describe('labels', () => {
   it('지표 이름', () => {
@@ -19,5 +19,17 @@ describe('labels', () => {
     expect(formatValue('elbow_angle', 152.6)).toBe('153°');
     expect(formatValue('contact_point', 0.4567)).toBe('0.46');
     expect(formatValue('elbow_angle', null)).toBe('-');
+  });
+});
+
+describe('setupWarnings (F2 업로드 사전 검사)', () => {
+  it('실패면 안내 문장', () => {
+    const details = { setup_check: { ok: false, warnings: ['옆으로 서 주세요', ''] } };
+    expect(setupWarnings(details)).toEqual(['옆으로 서 주세요']);
+  });
+  it('통과했거나 결과가 없으면 빈 배열', () => {
+    expect(setupWarnings({ setup_check: { ok: true, warnings: [] } })).toEqual([]);
+    expect(setupWarnings({})).toEqual([]);
+    expect(setupWarnings(null)).toEqual([]);
   });
 });

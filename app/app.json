@@ -31,6 +31,14 @@
           "cameraPermission": "스윙을 촬영하려면 카메라가 필요해요",
           "recordAudioAndroid": false
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
       ]
     ]
   }

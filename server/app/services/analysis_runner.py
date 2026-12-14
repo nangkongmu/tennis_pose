@@ -120,6 +120,7 @@ def run_analysis(
     from analysis.metrics import angle_series
     from analysis.pose_extractor import extract_landmarks, preprocess
     from analysis.renderer import render_video
+    from analysis.setup_checker import check_video_start
     from analysis.swing_detector import SwingPhases
 
     raw = extract_landmarks(video_path)
@@ -128,6 +129,9 @@ def run_analysis(
     found = int((raw.landmarks[:, :, 3] > 0).any(axis=1).sum())
     if found < max(3, raw.num_frames // 4):
         raise ValueError("영상에서 사람을 거의 찾지 못했어요. 전신이 나오게 측면에서 찍어 주세요")
+
+    # F2: 앞부분 1초로 촬영 조건 검사 (안 맞아도 분석은 하고, 결과 화면에 경고를 띄운다)
+    setup = check_video_start(raw.landmarks, raw.fps, raw.height)
 
     result = coach(raw, level=skill_level, hand=hand)
     metrics, feedbacks = to_rows(result)
@@ -173,6 +177,7 @@ def run_analysis(
             "skill_prediction": prediction,
             "curve_diffs": result["curve_diffs"],
             "provisional": result["provisional"],
+            "setup_check": setup,
         },
     )
     return run, kp_path, video_out

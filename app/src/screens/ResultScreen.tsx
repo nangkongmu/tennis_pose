@@ -9,7 +9,7 @@ import DemoPlayer from '../components/DemoPlayer';
 import ScoreCard from '../components/ScoreCard';
 import { Button, C, Card, ErrorText, Page } from '../components/ui';
 import { useAppStore } from '../store/useAppStore';
-import { STATUS_LABELS, levelLabel, metricLabel, scoreColor } from '../utils/labels';
+import { STATUS_LABELS, levelLabel, metricLabel, scoreColor, setupWarnings } from '../utils/labels';
 
 const POLL_MS = 3000;
 
@@ -74,8 +74,18 @@ export default function ResultScreen({ analysisId }: { analysisId: number }) {
     );
   }
 
+  const warnings = setupWarnings(a.details);
+
   return (
     <Page title="분석 결과">
+      {warnings.length > 0 ? (
+        <View style={styles.warn}>
+          <Text style={styles.warnTitle}>⚠️ 촬영 조건이 맞지 않아 점수가 정확하지 않을 수 있어요</Text>
+          {warnings.map((w) => <Text key={w} style={styles.warnText}>· {w}</Text>)}
+          <Text style={styles.warnText}>다음엔 '촬영 가이드로 찍기'를 써 보세요.</Text>
+        </View>
+      ) : null}
+
       <Card>
         <View style={styles.totalRow}>
           <Text style={[styles.total, { color: scoreColor(a.total_score) }]}>{a.total_score ?? '-'}</Text>
@@ -151,4 +161,7 @@ const styles = StyleSheet.create({
   fbOn: { borderColor: C.danger, backgroundColor: '#FCE8E6' },
   fbTitle: { fontWeight: '700', color: C.text },
   fbText: { color: C.text, fontSize: 15, lineHeight: 21 },
+  warn: { backgroundColor: '#FEF7E0', borderColor: '#F9AB00', borderWidth: 1, borderRadius: 12, padding: 12, gap: 4 },
+  warnTitle: { fontWeight: '700', color: '#7A4F01', fontSize: 15 },
+  warnText: { color: '#7A4F01', fontSize: 14 },
 });

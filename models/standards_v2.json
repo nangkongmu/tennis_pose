@@ -42,6 +42,212 @@
           "median": 0.499,
           "count": 2
         }
+      },
+      "joints": {
+        "hit_shoulder_backswing": {
+          "min": 71.6,
+          "max": 91.6,
+          "median": 81.6,
+          "count": 1
+        },
+        "hit_shoulder_impact": {
+          "min": 34.6,
+          "max": 64.8,
+          "median": 49.7,
+          "count": 2
+        },
+        "hit_shoulder_follow_through": {
+          "min": 105.2,
+          "max": 139.3,
+          "median": 122.25,
+          "count": 2
+        },
+        "hit_elbow_backswing": {
+          "min": 158.9,
+          "max": 178.9,
+          "median": 168.9,
+          "count": 1
+        },
+        "hit_elbow_impact": {
+          "min": 140.9,
+          "max": 172.7,
+          "median": 156.8,
+          "count": 2
+        },
+        "hit_elbow_follow_through": {
+          "min": 139.8,
+          "max": 171.3,
+          "median": 155.55,
+          "count": 2
+        },
+        "hit_wrist_backswing": {
+          "min": 152.7,
+          "max": 172.7,
+          "median": 162.7,
+          "count": 1
+        },
+        "hit_wrist_impact": {
+          "min": 144.3,
+          "max": 167.7,
+          "median": 156.0,
+          "count": 2
+        },
+        "hit_wrist_follow_through": {
+          "min": 158.4,
+          "max": 180.0,
+          "median": 171.25,
+          "count": 2
+        },
+        "off_shoulder_backswing": {
+          "min": 20.8,
+          "max": 40.8,
+          "median": 30.8,
+          "count": 1
+        },
+        "off_shoulder_impact": {
+          "min": 30.2,
+          "max": 53.3,
+          "median": 41.75,
+          "count": 2
+        },
+        "off_elbow_backswing": {
+          "min": 95.4,
+          "max": 115.4,
+          "median": 105.4,
+          "count": 1
+        },
+        "off_elbow_impact": {
+          "min": 70.5,
+          "max": 95.7,
+          "median": 83.1,
+          "count": 2
+        },
+        "front_hip_backswing": {
+          "min": 143.5,
+          "max": 163.5,
+          "median": 153.5,
+          "count": 1
+        },
+        "front_hip_impact": {
+          "min": 149.0,
+          "max": 180.0,
+          "median": 164.9,
+          "count": 2
+        },
+        "front_hip_follow_through": {
+          "min": 151.3,
+          "max": 180.0,
+          "median": 165.8,
+          "count": 2
+        },
+        "back_hip_backswing": {
+          "min": 147.6,
+          "max": 167.6,
+          "median": 157.6,
+          "count": 1
+        },
+        "back_hip_impact": {
+          "min": 150.3,
+          "max": 180.0,
+          "median": 167.4,
+          "count": 2
+        },
+        "back_hip_follow_through": {
+          "min": 160.8,
+          "max": 180.0,
+          "median": 174.2,
+          "count": 2
+        },
+        "front_knee_backswing": {
+          "min": 143.9,
+          "max": 163.9,
+          "median": 153.9,
+          "count": 1
+        },
+        "front_knee_impact": {
+          "min": 149.7,
+          "max": 173.7,
+          "median": 161.7,
+          "count": 2
+        },
+        "front_knee_follow_through": {
+          "min": 138.6,
+          "max": 174.9,
+          "median": 156.75,
+          "count": 2
+        },
+        "back_knee_backswing": {
+          "min": 167.3,
+          "max": 180.0,
+          "median": 177.3,
+          "count": 1
+        },
+        "back_knee_impact": {
+          "min": 149.4,
+          "max": 172.1,
+          "median": 160.75,
+          "count": 2
+        },
+        "back_knee_follow_through": {
+          "min": 136.2,
+          "max": 165.7,
+          "median": 150.95,
+          "count": 2
+        },
+        "front_ankle_backswing": {
+          "min": 124.4,
+          "max": 144.4,
+          "median": 134.4,
+          "count": 1
+        },
+        "front_ankle_impact": {
+          "min": 108.4,
+          "max": 142.9,
+          "median": 125.65,
+          "count": 2
+        },
+        "front_ankle_follow_through": {
+          "min": 103.4,
+          "max": 129.5,
+          "median": 116.45,
+          "count": 2
+        },
+        "back_ankle_backswing": {
+          "min": 156.5,
+          "max": 176.5,
+          "median": 166.5,
+          "count": 1
+        },
+        "back_ankle_impact": {
+          "min": 127.0,
+          "max": 168.8,
+          "median": 147.9,
+          "count": 2
+        },
+        "back_ankle_follow_through": {
+          "min": 113.8,
+          "max": 152.3,
+          "median": 133.05,
+          "count": 2
+        },
+        "trunk_backswing": {
+          "min": 0.0,
+          "max": 15.5,
+          "median": 5.5,
+          "count": 1
+        },
+        "trunk_impact": {
+          "min": 0.0,
+          "max": 15.9,
+          "median": 4.6,
+          "count": 2
+        },
+        "trunk_follow_through": {
+          "min": 0.0,
+          "max": 15.0,
+          "median": 4.35,
+          "count": 2
+        }
       }
     }
   },

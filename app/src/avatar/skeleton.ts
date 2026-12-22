@@ -48,6 +48,31 @@ export function highlightJoints(name: string | null | undefined, hand: 'right' |
       return [r ? J.R_WRIST : J.L_WRIST];
     case 'hip':
       return [J.L_HIP, J.R_HIP];
+    // 관절별 세부 분석 (analysis/joints.py): hit = 치는 팔, off = 반대 팔, front·back = 앞·뒷다리
+    case 'hit_shoulder':
+      return [r ? J.R_SHOULDER : J.L_SHOULDER];
+    case 'hit_elbow':
+      return [r ? J.R_ELBOW : J.L_ELBOW];
+    case 'hit_wrist':
+      return [r ? J.R_WRIST : J.L_WRIST];
+    case 'off_shoulder':
+      return [r ? J.L_SHOULDER : J.R_SHOULDER];
+    case 'off_elbow':
+      return [r ? J.L_ELBOW : J.R_ELBOW];
+    case 'front_hip':
+      return [r ? J.L_HIP : J.R_HIP];
+    case 'back_hip':
+      return [r ? J.R_HIP : J.L_HIP];
+    case 'front_knee':
+      return [r ? J.L_KNEE : J.R_KNEE];
+    case 'back_knee':
+      return [r ? J.R_KNEE : J.L_KNEE];
+    case 'front_ankle':
+      return [r ? J.L_ANKLE : J.R_ANKLE];
+    case 'back_ankle':
+      return [r ? J.R_ANKLE : J.L_ANKLE];
+    case 'trunk':
+      return [J.L_SHOULDER, J.R_SHOULDER, J.L_HIP, J.R_HIP];
     default:
       return [];
   }

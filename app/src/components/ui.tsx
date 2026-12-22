@@ -78,6 +78,23 @@ export function ErrorText({ message }: { message: string | null }) {
   return message ? <Text style={styles.error}>{message}</Text> : null;
 }
 
+/** 여러 개 중 하나 고르기. */
+export function Chips<T extends string>({ options, value, onChange }: {
+  options: [T, string][];
+  value: T | null;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <View style={styles.chips}>
+      {options.map(([v, label]) => (
+        <Pressable key={v} onPress={() => onChange(v)} style={[styles.chip, v === value && styles.chipOn]}>
+          <Text style={[styles.chipText, v === value && { color: '#fff' }]}>{label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: C.bg },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, gap: 12 },
@@ -91,4 +108,8 @@ const styles = StyleSheet.create({
   btnText: { color: '#fff', fontSize: 16, fontWeight: '600' },
   card: { backgroundColor: C.card, borderRadius: 12, padding: 16, gap: 8, borderWidth: 1, borderColor: C.line },
   error: { color: C.danger, fontSize: 14 },
+  chips: { flexDirection: 'row', gap: 8 },
+  chip: { borderWidth: 1, borderColor: C.primary, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 6 },
+  chipOn: { backgroundColor: C.primary },
+  chipText: { color: C.primary },
 });

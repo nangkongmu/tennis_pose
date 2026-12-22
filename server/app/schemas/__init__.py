@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 Level = Literal["beginner", "intermediate", "advanced"]
 Hand = Literal["right", "left"]
@@ -20,6 +20,14 @@ class SignupIn(BaseModel):
     skill_level: Level | None = None
     height_cm: int | None = Field(default=None, ge=80, le=250)
     data_consent: bool = False
+
+    @field_validator("password")
+    @classmethod
+    def password_fits_bcrypt(cls, v: str) -> str:
+        # bcrypt 는 72바이트까지만 받는다 (한글은 한 글자가 3바이트)
+        if len(v.encode("utf-8")) > 72:
+            raise ValueError("비밀번호가 너무 길어요")
+        return v
 
 
 class LoginIn(BaseModel):

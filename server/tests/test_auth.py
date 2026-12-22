@@ -49,3 +49,8 @@ def test_db_url_uses_psycopg_driver():
 
     assert _normalize_db_url("postgresql://u:p@h/db") == "postgresql+psycopg://u:p@h/db"
     assert _normalize_db_url("sqlite:///x.db") == "sqlite:///x.db"
+
+
+def test_too_long_korean_password_is_rejected_nicely(client):
+    r = client.post("/api/v1/auth/signup", json={"email": "long@test.com", "password": "가" * 30})
+    assert r.status_code == 422  # 전에는 서버 오류(500)

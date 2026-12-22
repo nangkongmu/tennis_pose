@@ -23,11 +23,13 @@ os.environ.setdefault("GLOG_minloglevel", "2")
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
 
 from analysis.compare import compare_curves  # noqa: E402
+from analysis.errors import AnalysisError  # noqa: E402
 from analysis.features import FEATURE_KO, SwingData, swing_features  # noqa: E402
 from analysis.feedback import make_feedback  # noqa: E402
 from analysis.pose_extractor import PoseSequence, extract_landmarks  # noqa: E402
 from analysis.scoring import LEVEL_KO, LEVELS, load_standards, score_swing  # noqa: E402
 from analysis.skill_model import load_skill_model, predict_skill  # noqa: E402
+from analysis.swing_detector import MIN_SWING_SPEED  # noqa: E402
 
 MODELS = Path(__file__).resolve().parent.parent / "models"
 
@@ -53,6 +55,8 @@ def coach(
     """관절 좌표 → 실력 추정 → 점수 → 기준 스윙 비교 → 피드백. 결과 dict."""
     standards = load_standards(models_dir / f"standards_{version}.json")
     swing: SwingData = swing_features(raw, hand)
+    if swing.phases.peak_speed < MIN_SWING_SPEED:
+        raise AnalysisError("영상에서 스윙을 찾지 못했어요. 치는 팔이 잘 보이게 스윙을 다시 찍어 주세요")
 
     prediction = None
     bundle = load_skill_model(models_dir / f"skill_{version}.pkl")
@@ -127,7 +131,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         raw = load_pose(video, Path(args.keypoints))
         result = coach(raw, args.level, args.target, args.hand, args.version)
-    except FileNotFoundError as e:
+    except (FileNotFoundError, AnalysisError) as e:
         print(e)
         return 1
     print_report(video.name, result)

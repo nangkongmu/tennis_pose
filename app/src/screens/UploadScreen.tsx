@@ -4,12 +4,13 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Button, C, Card, ErrorText, Page } from '../components/ui';
-import { useAppStore } from '../store/useAppStore';
+import { currentScreen, useAppStore } from '../store/useAppStore';
 
 type Picked = { uri: string; name: string; duration: number | null };
 
 export default function UploadScreen() {
-  const { api, replace } = useAppStore();
+  const { api, replaceFrom } = useAppStore();
+  const [me] = useState(currentScreen);
   const [picked, setPicked] = useState<Picked | null>(null);
   const [step, setStep] = useState<string | null>(null);
   const [progress, setProgress] = useState<number | undefined>();
@@ -35,7 +36,7 @@ export default function UploadScreen() {
         setStep(s);
         setProgress(p);
       });
-      replace({ name: 'result', analysisId: analysis.id });
+      replaceFrom(me, { name: 'result', analysisId: analysis.id });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setStep(null);

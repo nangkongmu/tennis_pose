@@ -31,10 +31,12 @@ export function errorMessage(status: number, body: unknown): string {
   const detail = (body as { detail?: unknown } | null)?.detail;
   if (typeof detail === 'string') return detail;
   if (Array.isArray(detail) && detail.length > 0) {
-    const first = detail[0] as { loc?: unknown[]; msg?: string };
+    const first = detail[0] as { type?: string; loc?: unknown[]; msg?: string };
     const field = first.loc?.[first.loc.length - 1];
     if (field === 'email') return '이메일 형식을 확인해 주세요';
-    if (field === 'password') return '비밀번호는 8자 이상이어야 해요';
+    if (field === 'password') {
+      return first.type === 'value_error' || first.type === 'string_too_long' ? '비밀번호가 너무 길어요' : '비밀번호는 8자 이상이어야 해요';
+    }
     return first.msg ?? '입력값을 확인해 주세요';
   }
   if (status === 401) return '다시 로그인해 주세요';
@@ -45,10 +47,42 @@ export function joinUrl(base: string, path: string): string {
   return base.replace(/\/+$/, '') + '/' + path.replace(/^\/+/, '');
 }
 
+/** 서버 주소 다듬기: 앞뒤 공백·끝 슬래시 제거, http:// 를 빼먹었으면 붙인다. 비었으면 기본 주소. */
+export function normalizeServerUrl(url: string): string {
+  const clean = url.trim().replace(/\/+$/, '');
+  if (!clean) return DEFAULT_SERVER_URL;
+  return /^https?:\/\//i.test(clean) ? clean : `http://${clean}`;
+}
+
+/** 파일 이름의 영상 확장자. 확장자가 없는 이름(갤러리 번호 등)은 mp4 로 본다. */
+export function videoExt(fileName: string): string {
+  const m = /\.([a-z0-9]{2,4})$/i.exec(fileName);
+  return m ? m[1].toLowerCase() : 'mp4';
+}
+
+/** 서버가 이 시간 안에 답하지 않으면 포기한다. (없으면 주소가 틀렸을 때 계속 기다린다) */
+const TIMEOUT_MS = 15000;
+
+async function fetchWithTimeout(url: string, init: RequestInit): Promise<Response> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  try {
+    return await fetch(url, { ...init, signal: ctrl.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 type Options = { method?: string; body?: unknown; token?: string | null };
 
 export class Api {
-  constructor(public baseUrl: string, public token: string | null = null) {}
+  /** onExpired: 로그인이 만료됐을 때(401) 부르는 함수 */
+  constructor(public baseUrl: string, public token: string | null = null, private onExpired?: () => void) {}
+
+  private fail(status: number, body: unknown): never {
+    if (status === 401 && this.token) this.onExpired?.();
+    throw new ApiError(status, errorMessage(status, body));
+  }
 
   async request<T>(path: string, { method = 'GET', body }: Options = {}): Promise<T> {
     const headers: Record<string, string> = { Accept: 'application/json' };
@@ -56,7 +90,7 @@ export class Api {
     if (this.token) headers.Authorization = `Bearer ${this.token}`;
     let res: Response;
     try {
-      res = await fetch(joinUrl(this.baseUrl, `/api/v1${path}`), {
+      res = await fetchWithTimeout(joinUrl(this.baseUrl, `/api/v1${path}`), {
         method,
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
@@ -71,7 +105,7 @@ export class Api {
     } catch {
       data = null;
     }
-    if (!res.ok) throw new ApiError(res.status, errorMessage(res.status, data));
+    if (!res.ok) this.fail(res.status, data);
     return data as T;
   }
 
@@ -83,6 +117,13 @@ export class Api {
   }
   me() {
     return this.request<UserOut>('/users/me');
+  }
+  updateMe(body: Partial<Pick<UserOut, 'dominant_hand' | 'skill_level'>>) {
+    return this.request<UserOut>('/users/me', { method: 'PATCH', body });
+  }
+  /** 이미 올린 영상을 다시 분석 (실패했을 때). */
+  requestAnalysis(videoId: number) {
+    return this.request<AnalysisOut>(`/videos/${videoId}/analyses`, { method: 'POST' });
   }
   getAnalysis(id: number) {
     return this.request<AnalysisOut>(`/analyses/${id}`);
@@ -109,12 +150,12 @@ export class Api {
     if (this.token) headers.Authorization = `Bearer ${this.token}`;
     let res: Response;
     try {
-      res = await fetch(joinUrl(this.baseUrl, '/api/v1/setup-check'), { method: 'POST', headers, body: form });
+      res = await fetchWithTimeout(joinUrl(this.baseUrl, '/api/v1/setup-check'), { method: 'POST', headers, body: form });
     } catch {
       throw new ApiError(0, `서버(${this.baseUrl})에 연결할 수 없어요`);
     }
     const data = await res.json().catch(() => null);
-    if (!res.ok) throw new ApiError(res.status, errorMessage(res.status, data));
+    if (!res.ok) this.fail(res.status, data);
     return data as SetupCheckOut;
   }
 
@@ -128,7 +169,7 @@ export class Api {
     onStep: (step: string, progress?: number) => void,
     extra: { source?: 'camera' | 'upload'; setupCheck?: Record<string, unknown> | null } = {},
   ): Promise<AnalysisOut> {
-    const ext = (fileName.split('.').pop() ?? 'mp4').toLowerCase();
+    const ext = videoExt(fileName);
     const contentType = ext === 'mov' ? 'video/quicktime' : 'video/mp4';
     onStep('업로드 주소 받는 중');
     const up = await this.request<UploadUrlOut>('/videos/upload-url', {
@@ -163,6 +204,6 @@ export class Api {
       },
     });
     onStep('분석 요청 중');
-    return this.request<AnalysisOut>(`/videos/${video.id}/analyses`, { method: 'POST' });
+    return this.requestAnalysis(video.id);
   }
 }

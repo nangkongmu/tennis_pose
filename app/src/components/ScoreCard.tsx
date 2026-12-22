@@ -14,7 +14,7 @@ export default function ScoreCard({ metric }: { metric: MetricOut }) {
     <View style={styles.row}>
       <View style={styles.top}>
         <Text style={styles.name}>{metricLabel(metric.code)}</Text>
-        <Text style={[styles.score, { color }]}>{metric.score ?? '-'}점</Text>
+        <Text style={[styles.score, { color }]}>{metric.score === null ? '-' : `${metric.score}점`}</Text>
       </View>
       <View style={styles.bar}>
         <View style={[styles.fill, { width: `${metric.score ?? 0}%`, backgroundColor: color }]} />

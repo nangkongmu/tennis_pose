@@ -113,3 +113,89 @@ def test_references(client, auth):
     detail = client.get(f"/api/v1/references/{refs[0]['id']}", headers=auth).json()
     assert len(detail["motion"]["pose"]) == 60  # 모범 동작 60프레임
     assert client.get("/api/v1/references/999", headers=auth).status_code == 404
+
+
+def test_internal_error_is_not_shown_to_user(client, auth):
+    aid = client.post("/api/v1/videos/upload", headers=auth, files=video_file(b"crash")).json()["id"]
+    body = client.get(f"/api/v1/analyses/{aid}", headers=auth).json()
+    assert body["status"] == "failed"
+    assert "secret" not in body["error_message"] and "다시" in body["error_message"]
+
+
+def test_too_big_video_is_rejected_and_removed(client, auth, storage, monkeypatch):
+    from app.config import get_settings
+
+    path = client.post("/api/v1/videos/upload-url", headers=auth, json={}).json()["storage_path"]
+    storage.files[path] = b"x" * (1024 * 1024 + 1)
+    object.__setattr__(get_settings(), "max_upload_mb", 1)
+    r = client.post("/api/v1/videos", headers=auth, json={"storage_path": path})
+    assert r.status_code == 413
+    assert path not in storage.files
+
+
+def test_queue_down_marks_failed_and_can_retry(client, auth, storage, monkeypatch):
+    from app.routers import videos
+
+    path = client.post("/api/v1/videos/upload-url", headers=auth, json={}).json()["storage_path"]
+    storage.files[path] = b"fake video"
+    vid = client.post("/api/v1/videos", headers=auth, json={"storage_path": path}).json()["id"]
+
+    def down(_):
+        raise ConnectionError("redis down")
+
+    with monkeypatch.context() as mp:
+        mp.setattr(videos, "enqueue_analysis", down)
+        assert client.post(f"/api/v1/videos/{vid}/analyses", headers=auth).status_code == 503
+    aid = client.get(f"/api/v1/videos/{vid}", headers=auth).json()["analysis_id"]
+    assert client.get(f"/api/v1/analyses/{aid}", headers=auth).json()["status"] == "failed"
+    assert client.post(f"/api/v1/videos/{vid}/analyses", headers=auth).json()["status"] == "done"
+
+
+def test_worker_restart_resumes_unfinished(client, auth, storage, monkeypatch):
+    """서버를 껐다 켜서 큐가 비어도 '대기 중'에 멈추지 않는다."""
+    from app.routers import videos
+    from app.workers.tasks import process_analysis, requeue_unfinished
+
+    monkeypatch.setattr(videos, "enqueue_analysis", lambda _: None)  # 큐에 넣은 뒤 사라진 상황
+    aid = client.post("/api/v1/videos/upload", headers=auth, files=video_file()).json()["id"]
+    assert client.get(f"/api/v1/analyses/{aid}", headers=auth).json()["status"] == "queued"
+    assert requeue_unfinished() == [aid]
+    assert client.get(f"/api/v1/analyses/{aid}", headers=auth).json()["status"] == "done"
+    assert requeue_unfinished() == []
+
+    def must_not_run(*_, **__):
+        raise AssertionError("끝난 분석을 또 돌리면 안 된다")
+
+    assert process_analysis(aid, runner=must_not_run) == "done"
+
+
+def test_delete_while_processing_cleans_up(client, auth, storage, monkeypatch):
+    from app.routers import videos
+    from app.workers.tasks import process_analysis
+    from tests.conftest import fake_runner
+
+    monkeypatch.setattr(videos, "enqueue_analysis", lambda _: None)
+    body = client.post("/api/v1/videos/upload", headers=auth, files=video_file()).json()
+
+    def runner(*args, **kwargs):
+        assert client.delete(f"/api/v1/videos/{body['video_id']}", headers=auth).status_code == 204
+        return fake_runner(*args, **kwargs)
+
+    assert process_analysis(body["id"], runner=runner) == "missing"
+    assert storage.files == {}
+
+
+def test_profile_hand_is_used(client, storage, monkeypatch):
+    from app.services import analysis_runner
+    from tests.conftest import fake_runner
+
+    seen = []
+
+    def runner(*args, **kwargs):
+        seen.append(kwargs["hand"])
+        return fake_runner(*args, **kwargs)
+
+    monkeypatch.setattr(analysis_runner, "run_analysis", runner)
+    headers = signup_and_login(client, "left@test.com", dominant_hand="left")
+    client.post("/api/v1/videos/upload", headers=headers, files=video_file())
+    assert seen == ["left"]

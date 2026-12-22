@@ -21,6 +21,9 @@ export default function HistoryScreen() {
   const { api, go } = useAppStore();
   const { width } = useWindowDimensions();
   const [items, setItems] = useState<AnalysisListItem[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [stats, setStats] = useState<StatsOut | null>(null);
   const [tab, setTab] = useState('total');
   const [comparing, setComparing] = useState(false);
@@ -29,9 +32,24 @@ export default function HistoryScreen() {
 
   useEffect(() => {
     const a = api();
-    a.listAnalyses().then((p) => setItems(p.items)).catch((e: Error) => setError(e.message));
+    a.listAnalyses().then((p) => { setItems(p.items); setTotal(p.total); }).catch((e: Error) => setError(e.message));
     a.stats().then(setStats).catch((e: Error) => setError(e.message));
   }, [api]);
+
+  async function loadMore() {
+    setLoadingMore(true);
+    try {
+      const p = await api().listAnalyses(page + 1);
+      // 그 사이 새 분석이 생겨 한 칸씩 밀렸으면 겹치는 것은 뺀다
+      setItems((old) => [...(old ?? []), ...p.items.filter((n) => !old?.some((o) => o.id === n.id))]);
+      setPage(page + 1);
+      setTotal(p.total);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   const series = stats ? (tab === 'total' ? stats.total_score : stats.metrics[tab] ?? []) : [];
   const change = scoreChange(series);
@@ -101,6 +119,9 @@ export default function HistoryScreen() {
           </Pressable>
         );
       })}
+      {items && items.length < total ? (
+        <Button title="더 보기" kind="ghost" onPress={() => void loadMore()} loading={loadingMore} />
+      ) : null}
     </Page>
   );
 }

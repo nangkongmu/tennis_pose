@@ -4,6 +4,8 @@ describe('labels', () => {
   it('지표 이름', () => {
     expect(metricLabel('knee_flexion')).toBe('무릎 굽힘');
     expect(metricLabel('new_metric')).toBe('new_metric');
+    expect(metricLabel('curve_elbow_angle')).toBe('팔꿈치 움직임');
+    expect(metricLabel('all')).toBe('총평');
   });
   it('실력 이름', () => {
     expect(levelLabel('intermediate')).toBe('중급');

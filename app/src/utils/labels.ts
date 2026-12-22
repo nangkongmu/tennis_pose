@@ -31,8 +31,16 @@ export const STATUS_LABELS: Record<AnalysisStatus, string> = {
   failed: '실패',
 };
 
+/** 점수 지표가 아닌 피드백 제목 (칭찬 한마디, 상급의 기준 스윙 비교). */
+const FEEDBACK_LABELS: Record<string, string> = {
+  all: '총평',
+  curve_knee_angle: '무릎 움직임',
+  curve_elbow_angle: '팔꿈치 움직임',
+  curve_shoulder_rotation: '어깨 움직임',
+};
+
 export function metricLabel(code: string): string {
-  return METRIC_LABELS[code] ?? code;
+  return METRIC_LABELS[code] ?? FEEDBACK_LABELS[code] ?? code;
 }
 
 export function levelLabel(level: string | null | undefined): string {

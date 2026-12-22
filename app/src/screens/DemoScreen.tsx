@@ -12,7 +12,7 @@ export default function DemoScreen({ highlight }: { highlight?: string | null })
   return (
     <Page title="모범 동작">
       <Card>
-        <Text style={styles.sub}>{ref ? ref.name : ''} · 측면에서 본 포핸드</Text>
+        <Text style={styles.sub}>{ref ? ref.name : ''}</Text>
         <ErrorText message={error} />
         {ref?.motion ? <DemoPlayer motion={ref.motion} highlight={highlight} hand={hand} /> : null}
         {!ref && !error ? <ActivityIndicator color={C.primary} /> : null}

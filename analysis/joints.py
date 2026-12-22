@@ -12,7 +12,7 @@ from __future__ import annotations
 import numpy as np
 
 from analysis import landmarks as L
-from analysis.metrics import angle_3pt, trunk_lean
+from analysis.metrics import after_impact, angle_3pt, trunk_lean
 from analysis.pose_extractor import CONFIDENCE_THRESHOLD
 from analysis.scoring import score_metric
 from analysis.swing_detector import SwingPhases
@@ -38,6 +38,8 @@ JOINT_POINTS: dict[str, tuple[str, int, int, int]] = {
 TRUNK_POINTS = (L.LEFT_SHOULDER, L.RIGHT_SHOULDER, L.LEFT_HIP, L.RIGHT_HIP)
 JOINT_KO: dict[str, str] = {**{c: v[0] for c, v in JOINT_POINTS.items()}, "trunk": "몸통 기울기"}
 
+FAST_JOINTS = ("hit_shoulder", "hit_elbow", "hit_wrist")  # 임팩트 때 너무 빨라 따로 재는 관절
+
 JOINT_NAMES: list[str] = [f"{c}_{p}" for c in JOINT_KO for p in PHASE_KO]
 JOINT_PREFIX = "joint_"  # data/features.csv 열 이름 앞에 붙인다 (특징값과 구분)
 JOINT_COLUMNS: list[str] = [JOINT_PREFIX + n for n in JOINT_NAMES]
@@ -54,15 +56,24 @@ def joint_series(landmarks: np.ndarray) -> dict[str, np.ndarray]:
     return out
 
 
-def joint_values(landmarks: np.ndarray, phases: SwingPhases) -> dict[str, float]:
-    """백스윙 끝·임팩트·팔로스루 끝의 관절 각도. 이름은 JOINT_NAMES 순서."""
+def joint_values(
+    landmarks: np.ndarray, phases: SwingPhases, sharp: np.ndarray | None = None
+) -> dict[str, float]:
+    """백스윙 끝·임팩트·팔로스루 끝의 관절 각도. 이름은 JOINT_NAMES 순서.
+
+    sharp(이동 평균 전 좌표)를 주면 치는 팔의 임팩트 값은 metrics.after_impact 로 잰다.
+    """
     frames = {
         "backswing": phases.backswing_end,
         "impact": phases.impact,
         "follow_through": phases.follow_end,
     }
     series = joint_series(landmarks)
-    return {f"{c}_{p}": round(float(series[c][f]), 1) for c in JOINT_KO for p, f in frames.items()}
+    values = {f"{c}_{p}": round(float(series[c][f]), 1) for c in JOINT_KO for p, f in frames.items()}
+    if sharp is not None:
+        fast = joint_series(sharp)
+        values |= {f"{c}_impact": round(after_impact(fast[c], phases.impact), 1) for c in FAST_JOINTS}
+    return values
 
 
 def compare_joints(values: dict[str, float], ranges: dict[str, dict]) -> list[dict]:

@@ -75,7 +75,15 @@ python training/train.py              # 4. 실력 추정 모델 → models/skill
 측면 포핸드가 하나씩 들어 있는 구간(초)을 골라 넣습니다. 첫 구간이 앱의 모범 동작이 됩니다.
 `--bad-backswing 2` 는 2번째 구간에서 백스윙 끝이 잘못 잡혀서, 그 값을 관절별 기준에서 뺀다는 뜻입니다.
 ```powershell
-python training/pro_reference.py 영상.mp4 --name 알카라스 --segment 45.9 49.7 --segment 53.0 57.0 --bad-backswing 2
+python training/pro_reference.py --name 알카라스 --bad-backswing 2 `
+  --segment 슬로모션.mp4 45.9 49.7 --segment 슬로모션.mp4 53.0 57.0 `
+  --segment 보통속도.mp4 4.27 6.33 --segment 보통속도.mp4 8.1 10.17 --segment 보통속도.mp4 11.77 13.83 `
+  --segment 보통속도.mp4 14.8 16.87 --segment 보통속도.mp4 19.37 21.43 --segment 보통속도.mp4 23.63 25.7
+```
+
+뒤에서 찍은 영상은 각도와 타점이 다르게 보여 채점에 쓸 수 없습니다. 대신 앱에서 '뒤에서' 버튼으로 보는 모범 동작으로 넣습니다.
+```powershell
+python training/pro_motion.py 영상.mp4 --title "알카라스 포핸드 (뒤에서)" --start 8.967 --backswing-end 9.367 --impact 9.633 --end 9.967
 ```
 
 ## 점수와 피드백 보기
@@ -83,7 +91,7 @@ python training/pro_reference.py 영상.mp4 --name 알카라스 --segment 45.9 4
 python -m analysis.coach data/thetis/forehand_flat/p5_foreflat_s1.avi                    # 실력은 모델이 추정
 python -m analysis.coach data/thetis/forehand_flat/p5_foreflat_s1.avi --level intermediate # 내 실력 지정
 ```
-비교 기준은 실력과 상관없이 **알카라스의 측면 포핸드(100점)** 입니다 (`models/standards_v2.json`). 초급은 피드백 2개(숫자 없이), 중급·상급은 3개(숫자 포함),
+비교 기준은 실력과 상관없이 **알카라스의 측면 포핸드(100점)** 입니다 (`models/standards_v3.json`). 초급은 피드백 2개(숫자 없이), 중급·상급은 3개(숫자 포함),
 상급은 기준 스윙과 구간별 비교(DTW)가 하나 더 붙습니다.
 
 관절별 세부 분석: 관절 12곳(어깨·팔꿈치·손목·골반·무릎·발목을 치는 쪽/반대쪽으로 나눔 + 몸통)의 각도를

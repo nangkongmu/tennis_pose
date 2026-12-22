@@ -6,8 +6,8 @@
   python -m analysis.coach 내영상.mp4 --target advanced       # 비교할 수준 직접 지정
 
 필요한 파일 (training 스크립트가 만든다):
-  models/standards_v2.json  100점 기준 범위 (필수)
-  models/reference_v2.json  기준 스윙 (있으면 DTW 비교)
+  models/standards_v3.json  100점 기준 범위 (필수)
+  models/reference_v3.json  기준 스윙 (있으면 DTW 비교)
   models/skill_v1.pkl       실력 추정 모델 (있으면 --level 없을 때 실력을 추정)
 """
 
@@ -65,13 +65,16 @@ def coach(
         prediction = predict_skill(bundle, swing.features)
     user_level = level or (prediction.level if prediction else "beginner")
 
-    score = score_swing(swing.features, standards, user_level, target)
+    score = score_swing(swing.core, standards, user_level, target)
 
     curve_diffs = []
     ref_path = models_dir / f"reference_{version}.json"
     if ref_path.exists():
         ref = json.loads(ref_path.read_text(encoding="utf-8"))
-        curve_diffs = compare_curves(swing.curves, ref["curves"], ref["impact_pos"], ref["backswing_end_pos"])
+        curve_diffs = compare_curves(
+            swing.curves, ref["curves"], ref["impact_pos"], ref["backswing_end_pos"],
+            tolerance=ref.get("curve_tolerance"),
+        )
 
     feedback = make_feedback(score, user_level, curve_diffs)
     return {

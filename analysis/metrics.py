@@ -110,6 +110,32 @@ def contact_point(landmarks: np.ndarray, fps: float, impact: int) -> float:
     return float(ahead / torso_length(landmarks))
 
 
+AFTER_IMPACT_FRAMES = 3
+
+
+def after_impact(series: np.ndarray, impact: int) -> float:
+    """임팩트 바로 다음 3프레임의 가운데 값. 치는 팔의 각도·위치는 이렇게 잰다.
+
+    보통 속도(30fps) 영상은 팔이 한 프레임에 몸통 길이의 절반 이상 움직인다. 이동 평균을 거친 좌표의
+    임팩트 한 프레임만 보면 팔이 접힌 것처럼(예: 실제 160° → 60°) 나온다. 그래서 series 는 이동 평균 전 좌표로
+    만들고, 팔이 다 나온 직후를 여러 프레임 본다. 알카라스 슬로모션·보통 속도 영상에서 비슷한 값이 나왔다.
+    """
+    window = series[impact + 1 : impact + 1 + AFTER_IMPACT_FRAMES]
+    if not np.isfinite(window).any():
+        window = series[impact : impact + 1]
+    return float(np.nanmedian(window)) if np.isfinite(window).any() else float("nan")
+
+
+def arm_metrics(sharp: np.ndarray, landmarks: np.ndarray, fps: float, impact: int) -> dict[str, float]:
+    """채점용 팔꿈치 각도와 타점. sharp: 이동 평균 전 좌표, landmarks: 이동 평균한 좌표."""
+    direction = np.sign(wrist_velocity(landmarks, fps)[impact, X]) or 1.0
+    ahead = (sharp[:, RIGHT_WRIST, X] - sharp[:, LEFT_ANKLE, X]) * direction / torso_length(landmarks)
+    return {
+        "elbow_angle_impact": round(after_impact(elbow_angle(sharp), impact), 1),
+        "contact_point": round(after_impact(ahead, impact), 3),
+    }
+
+
 def follow_through_height(landmarks: np.ndarray, impact: int, follow_end: int) -> float:
     """팔로스루: 임팩트 뒤 손목이 반대쪽(왼쪽) 어깨보다 가장 높이 올라간 정도 / 몸통 길이.
 

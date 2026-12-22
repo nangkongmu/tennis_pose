@@ -115,6 +115,8 @@ export type ReferenceMotion = {
   impact_pos: number;
   backswing_end_pos: number;
   provisional?: boolean;
+  duration_sec?: number | null; // 실제 스윙 시간. 있으면 1배속 = 실제 속도
+  back?: ReferenceMotion | null; // 뒤에서 본 모습 (보기 전용, 채점은 측면 기준)
 };
 
 export type ReferenceDetail = ReferenceOut & { motion: ReferenceMotion | null };

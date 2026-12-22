@@ -78,10 +78,17 @@ def active_reference(db: Session, stroke_type: str = "forehand") -> ReferenceSwi
 
 
 def reference_motion(ref: ReferenceSwing, repo_root: Path = MODELS_DIR.parent) -> dict | None:
-    """기준 스윙의 2D 동작 (정규화 관절 좌표 60프레임 + 각도 곡선). 앱의 모범 동작 재생용."""
+    """기준 스윙의 2D 동작 (정규화 관절 좌표 60프레임 + 각도 곡선). 앱의 모범 동작 재생용.
+
+    reference_{버전}_back.json 이 있으면 '뒤에서 본 모습'(보기 전용)도 back 에 담는다.
+    """
     if not ref.keypoints_path or not ref.keypoints_path.startswith("models/"):
         return None
     data = load_json(repo_root / ref.keypoints_path)
     if data is None:
         return None
-    return {k: data.get(k) for k in ("pose", "curves", "impact_pos", "backswing_end_pos", "provisional")}
+    keys = ("pose", "curves", "impact_pos", "backswing_end_pos", "provisional", "duration_sec")
+    motion = {k: data.get(k) for k in keys}
+    back = load_json((repo_root / ref.keypoints_path).with_name(f"{Path(ref.keypoints_path).stem}_back.json"))
+    motion["back"] = {k: back.get(k) for k in keys} if back else None
+    return motion

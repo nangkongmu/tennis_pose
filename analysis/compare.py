@@ -65,6 +65,7 @@ class CurveDiff:
     mean_abs_diff: float
     worst_phase: str  # 차이가 가장 큰 구간
     worst_phase_diff: float  # 그 구간 평균 차이 (부호 포함)
+    normal_diff: float = 0.0  # 선수 자신의 스윙끼리도 이만큼은 차이 난다 (기준 파일의 curve_tolerance)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -86,11 +87,12 @@ def compare_curves(
     impact_pos: float,
     backswing_end_pos: float,
     window: int | None = 10,
+    tolerance: dict[str, float] | None = None,
 ) -> list[CurveDiff]:
     """내 각도 곡선과 기준 곡선을 DTW로 맞추고, 각도마다 차이가 큰 구간을 찾는다.
 
     impact_pos, backswing_end_pos: 기준 스윙에서 임팩트·백스윙 끝의 위치 (0~1).
-    결과는 평균 차이가 큰 순서.
+    tolerance: 각도별 normal_diff. 결과는 평균 차이가 큰 순서.
     """
     diffs = []
     for name, ref in reference.items():
@@ -114,6 +116,7 @@ def compare_curves(
             mean_abs_diff=round(float(np.mean(np.abs(d[ok]))), 1),
             worst_phase=worst,
             worst_phase_diff=round(by_phase[worst], 1),
+            normal_diff=(tolerance or {}).get(name, 0.0),
         ))
     diffs.sort(key=lambda x: -x.mean_abs_diff)
     return diffs

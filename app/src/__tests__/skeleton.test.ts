@@ -2,6 +2,7 @@ import {
   DRAWN_JOINTS,
   SKELETON_EDGES,
   boundingBox,
+  frameMs,
   highlightJoints,
   makeFit,
   phaseName,
@@ -70,5 +71,11 @@ describe('skeleton', () => {
     expect(highlightJoints('knee')).toEqual([25, 26]);
     expect(highlightJoints(null)).toEqual([]);
     expect(highlightJoints('unknown')).toEqual([]);
+  });
+
+  it('frameMs 는 실제 스윙 시간을 알면 1배속을 실제 속도로 맞춘다', () => {
+    expect(frameMs(61, 1, 1.2)).toBeCloseTo(20);
+    expect(frameMs(61, 0.5, 1.2)).toBeCloseTo(40);
+    expect(frameMs(60, 1)).toBeCloseTo(1000 / 30);
   });
 });

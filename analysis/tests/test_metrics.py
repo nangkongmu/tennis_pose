@@ -6,7 +6,9 @@ import pytest
 
 from analysis import landmarks as L
 from analysis.metrics import (
+    after_impact,
     angle_3pt,
+    arm_metrics,
     compute_metrics,
     contact_point,
     elbow_angle,
@@ -15,7 +17,7 @@ from analysis.metrics import (
     line_angle_diff,
     shoulder_rotation,
 )
-from analysis.swing_detector import SwingPhases
+from analysis.swing_detector import SwingPhases, torso_length
 
 CASES = json.loads((Path(__file__).parent / "angle_cases.json").read_text(encoding="utf-8"))["cases"]
 
@@ -109,3 +111,25 @@ def test_compute_metrics_shape(pose):
     assert m["knee_angle"]["impact"] == pytest.approx(180)
     assert isinstance(m["contact_point"], float)
     assert isinstance(m["follow_through_ok"], bool)
+
+
+def test_after_impact_uses_middle_of_next_three_frames():
+    series = np.array([160.0, 60.0, 90.0, 165.0, 158.0, 10.0])
+    assert after_impact(series, 1) == 158.0
+    assert after_impact(series, 5) == 10.0  # 뒤에 프레임이 없으면 임팩트 프레임
+    assert after_impact(np.array([1.0, np.nan, 5.0, np.nan]), 0) == 5.0
+    assert np.isnan(after_impact(np.full(4, np.nan), 0))
+
+
+def test_arm_metrics_ignore_folded_arm_at_impact(pose):
+    """보통 속도 영상처럼 임팩트 프레임 하나만 팔이 접혀 보여도, 편 팔로 잰다."""
+    lm = np.stack([pose] * 8).astype(float)
+    lm[:, L.RIGHT_SHOULDER, :2] = (300, 200)
+    lm[:, L.RIGHT_ELBOW, :2] = (350, 200)
+    lm[:, L.RIGHT_WRIST, :2] = (400, 200)
+    lm[:, L.LEFT_ANKLE, 0] = 350
+    lm[3, L.RIGHT_WRIST, :2] = (310, 210)
+    lm[2, L.RIGHT_WRIST, :2] = (250, 200)
+    m = arm_metrics(lm, lm, 30.0, 3)
+    assert m["elbow_angle_impact"] == 180.0
+    assert m["contact_point"] == pytest.approx(50 / torso_length(lm), abs=1e-3)

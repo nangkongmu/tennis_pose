@@ -22,8 +22,9 @@ from analysis.landmarks import (
     RIGHT_WRIST,
 )
 from analysis.joints import joint_values
-from analysis.metrics import angle_series, compute_metrics, trunk_lean
+from analysis.metrics import angle_series, arm_metrics, compute_metrics, trunk_lean
 from analysis.pose_extractor import PoseSequence, preprocess
+from analysis.scoring import CORE_METRICS
 from analysis.swing_detector import SwingPhases, detect_hitting_hand, detect_swing, torso_length
 
 SWING_FRAMES = 60
@@ -90,6 +91,9 @@ class SwingData:
     features: dict[str, float]
     curves: dict[str, np.ndarray]  # 각도 곡선, 각각 SWING_FRAMES 길이
     pose: np.ndarray  # 정규화된 스윙 관절 좌표 (SWING_FRAMES, 33, 2) - 모범 동작 재생용
+    # 채점용 지표 (scoring.CORE_METRICS). 팔꿈치·타점만 features 와 다르게 잰다 (metrics.arm_metrics).
+    # features 는 이미 학습한 실력 모델의 입력이라 재는 방법을 바꾸지 않는다.
+    core: dict[str, float]
     joints: dict[str, float]  # 관절별 세부 각도, 이름 "{관절}_{구간}" (analysis/joints.py)
 
 
@@ -120,8 +124,11 @@ def resample(values: np.ndarray, length: int = SWING_FRAMES) -> np.ndarray:
     return out.reshape((length,) + values.shape[1:])
 
 
-def swing_features_from_landmarks(landmarks: np.ndarray, fps: float, hand: str = "right") -> SwingData:
-    """보정·오른손잡이 기준으로 맞춘 좌표에서 특징값을 계산한다."""
+def swing_features_from_landmarks(
+    landmarks: np.ndarray, fps: float, hand: str = "right", sharp: np.ndarray | None = None
+) -> SwingData:
+    """보정·오른손잡이 기준으로 맞춘 좌표에서 특징값을 계산한다. sharp: 이동 평균만 안 한 같은 좌표."""
+    sharp = landmarks if sharp is None else sharp
     phases = detect_swing(landmarks, fps)
     metrics = compute_metrics(landmarks, fps, phases)
     series = angle_series(landmarks)
@@ -162,7 +169,13 @@ def swing_features_from_landmarks(landmarks: np.ndarray, fps: float, hand: str =
     curves = {a: resample(series[a][swing]) for a in ANGLES}
     pose = resample(normalize_landmarks(landmarks)[swing])
     return SwingData(
-        hand, phases, {k: f[k] for k in FEATURE_NAMES}, curves, pose, joint_values(landmarks, phases)
+        hand,
+        phases,
+        {k: f[k] for k in FEATURE_NAMES},
+        curves,
+        pose,
+        {k: f[k] for k in CORE_METRICS} | arm_metrics(sharp, landmarks, fps, i),
+        joint_values(landmarks, phases, sharp),
     )
 
 
@@ -173,7 +186,8 @@ def swing_features(raw: PoseSequence, hand: str = "auto") -> SwingData:
     if hand == "auto":
         hand = detect_hitting_hand(preprocess(raw).landmarks, raw.fps)
     seq = preprocess(raw, left_handed=(hand == "left"))
-    return swing_features_from_landmarks(seq.landmarks, seq.fps, hand)
+    sharp = preprocess(raw, left_handed=(hand == "left"), smooth_window=1)
+    return swing_features_from_landmarks(seq.landmarks, seq.fps, hand, sharp.landmarks)
 
 
 def _num(v: float | None) -> float:

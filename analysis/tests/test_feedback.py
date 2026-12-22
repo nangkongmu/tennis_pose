@@ -79,3 +79,12 @@ def test_target_stays_inside_narrow_range():
     """범위가 5°보다 좁아도 목표 각도가 범위를 벗어나지 않는다."""
     low = m("knee_angle_impact", 140, 156, 159, "low", 1.0)
     assert "156° 정도로" in metric_message(low, "intermediate")  # 올림하면 160°(범위 밖)
+
+
+def test_curve_feedback_is_silent_within_pro_own_variation():
+    """선수 자신의 스윙끼리도 나는 차이면 지적하지 않는다."""
+    score = ScoreResult(target_level="pro", total=100.0)
+    diff = CurveDiff("elbow_angle", 20.0, 20.0, "forward", 30.0, normal_diff=25.0)
+    assert [f.metric_code for f in make_feedback(score, "advanced", [diff])] == ["all"]
+    diff.normal_diff = 10.0
+    assert [f.metric_code for f in make_feedback(score, "advanced", [diff])] == ["curve_elbow_angle"]

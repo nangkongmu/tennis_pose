@@ -44,7 +44,7 @@ export function metricLabel(code: string): string {
 }
 
 export function levelLabel(level: string | null | undefined): string {
-  if (level === 'pro') return '알카라스(프로)'; // 채점 기준 v2. 사용자가 고르는 실력에는 없다
+  if (level === 'pro') return '알카라스(프로)'; // 채점 기준 v3. 사용자가 고르는 실력에는 없다
   return level && level in LEVEL_LABELS ? LEVEL_LABELS[level as Level] : '-';
 }
 

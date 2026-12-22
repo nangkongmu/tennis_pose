@@ -65,7 +65,7 @@ export type AnalysisOut = {
   impact_frame: number | null;
   result_video_url: string | null;
   keypoints_url: string | null;
-  target_level: Level | null;
+  target_level: Level | 'pro' | null;
   estimated_level: Level | null;
   standards_version: string | null;
   provisional: boolean | null;

@@ -6,8 +6,8 @@
   python -m analysis.coach 내영상.mp4 --target advanced       # 비교할 수준 직접 지정
 
 필요한 파일 (training 스크립트가 만든다):
-  models/standards_v1.json  실력별 기준 범위 (필수)
-  models/reference_v1.json  기준 스윙 (있으면 DTW 비교)
+  models/standards_v2.json  100점 기준 범위 (필수)
+  models/reference_v2.json  기준 스윙 (있으면 DTW 비교)
   models/skill_v1.pkl       실력 추정 모델 (있으면 --level 없을 때 실력을 추정)
 """
 
@@ -27,8 +27,8 @@ from analysis.errors import AnalysisError  # noqa: E402
 from analysis.features import FEATURE_KO, SwingData, swing_features  # noqa: E402
 from analysis.feedback import make_feedback  # noqa: E402
 from analysis.pose_extractor import PoseSequence, extract_landmarks  # noqa: E402
-from analysis.scoring import LEVEL_KO, LEVELS, load_standards, score_swing  # noqa: E402
-from analysis.skill_model import load_skill_model, predict_skill  # noqa: E402
+from analysis.scoring import LEVEL_KO, LEVELS, STANDARDS_VERSION, load_standards, score_swing  # noqa: E402
+from analysis.skill_model import SKILL_VERSION, load_skill_model, predict_skill  # noqa: E402
 from analysis.swing_detector import MIN_SWING_SPEED  # noqa: E402
 
 MODELS = Path(__file__).resolve().parent.parent / "models"
@@ -49,7 +49,7 @@ def coach(
     level: str | None = None,
     target: str | None = None,
     hand: str = "auto",
-    version: str = "v1",
+    version: str = STANDARDS_VERSION,
     models_dir: Path = MODELS,
 ) -> dict:
     """관절 좌표 → 실력 추정 → 점수 → 기준 스윙 비교 → 피드백. 결과 dict."""
@@ -59,7 +59,7 @@ def coach(
         raise AnalysisError("영상에서 스윙을 찾지 못했어요. 치는 팔이 잘 보이게 스윙을 다시 찍어 주세요")
 
     prediction = None
-    bundle = load_skill_model(models_dir / f"skill_{version}.pkl")
+    bundle = load_skill_model(models_dir / f"skill_{SKILL_VERSION}.pkl")
     if bundle is not None:
         prediction = predict_skill(bundle, swing.features)
     user_level = level or (prediction.level if prediction else "beginner")
@@ -119,7 +119,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--level", choices=LEVELS, default=None, help="내 실력 (없으면 모델로 추정)")
     ap.add_argument("--target", choices=LEVELS, default=None, help="비교할 수준 (기본: 한 단계 위)")
     ap.add_argument("--hand", choices=["auto", "right", "left"], default="auto")
-    ap.add_argument("--version", default="v1", help="기준·모델 버전 (기본 v1)")
+    ap.add_argument("--version", default=STANDARDS_VERSION, help=f"기준 버전 (기본 {STANDARDS_VERSION})")
     ap.add_argument("--keypoints", default="data/keypoints")
     ap.add_argument("--json", default=None, help="결과를 JSON 파일로도 저장")
     args = ap.parse_args(argv)

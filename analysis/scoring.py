@@ -4,7 +4,9 @@
 - 범위 밖이면 벗어난 정도를 범위 폭으로 나눠 깎는다. 범위 폭만큼 벗어나면 0점.
 - 총점 = 지표 점수를 중요도(SHAP 평균)로 가중 평균.
 
-기준 범위는 models/standards_v1.json (training/standards.py 가 만든다)에서 읽는다.
+기준 범위는 models/standards_{버전}.json 에서 읽는다.
+- v2 (지금 사용): 알카라스 스윙 = 100점 (training/pro_reference.py)
+- v1: 실력별 임시 기준 (training/standards.py)
 """
 
 from __future__ import annotations
@@ -27,7 +29,10 @@ CORE_METRICS: dict[str, str] = {
     "follow_through_height": "팔로스루",
 }
 
-DEFAULT_STANDARDS_PATH = Path(__file__).resolve().parent.parent / "models" / "standards_v1.json"
+STANDARDS_VERSION = "v2"  # 채점에 쓰는 기준·모범 동작 버전
+DEFAULT_STANDARDS_PATH = (
+    Path(__file__).resolve().parent.parent / "models" / f"standards_{STANDARDS_VERSION}.json"
+)
 
 
 @dataclass
@@ -76,6 +81,7 @@ def pick_target_level(user_level: str, standards: dict, target: str | None = Non
 
     기본은 한 단계 위. 그 수준 기준이 아직 없으면(예: 임시 기준에 중급이 없음)
     그보다 위 수준 중 있는 것, 그것도 없으면 가장 높은 수준을 쓴다.
+    프로 기준 하나만 있는 파일(v2)이면 실력과 상관없이 프로와 비교한다.
     """
     available = standards.get("levels", {})
     if not available:

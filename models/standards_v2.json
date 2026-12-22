@@ -1,0 +1,56 @@
+{
+  "version": "v2",
+  "created": "2026-12-22",
+  "stroke": "forehand",
+  "provisional": false,
+  "note": "알카라스 측면 포핸드 2개로 만든 기준. 스윙 수가 적어 범위의 여유는 사람이 정한 값입니다.",
+  "sources": [
+    "알카라스"
+  ],
+  "levels": {
+    "pro": {
+      "sample_count": 2,
+      "people": 1,
+      "metrics": {
+        "knee_angle_impact": {
+          "min": 149.4,
+          "max": 169.7,
+          "median": 159.55,
+          "count": 2
+        },
+        "elbow_angle_impact": {
+          "min": 140.9,
+          "max": 172.7,
+          "median": 156.8,
+          "count": 2
+        },
+        "shoulder_rotation_impact": {
+          "min": 0.0,
+          "max": 16.8,
+          "median": 5.85,
+          "count": 2
+        },
+        "contact_point": {
+          "min": -0.048,
+          "max": 0.299,
+          "median": 0.126,
+          "count": 2
+        },
+        "follow_through_height": {
+          "min": 0.22,
+          "max": 0.779,
+          "median": 0.499,
+          "count": 2
+        }
+      }
+    }
+  },
+  "weights": {
+    "knee_angle_impact": 1.0,
+    "elbow_angle_impact": 1.0,
+    "shoulder_rotation_impact": 1.0,
+    "contact_point": 1.0,
+    "follow_through_height": 1.0
+  },
+  "weights_source": "equal"
+}

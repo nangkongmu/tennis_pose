@@ -77,6 +77,11 @@ python training/train.py              # 4. 실력 추정 모델 → models/skill
 python training/pro_reference.py 영상.mp4 --name 알카라스 --segment 45.9 49.7 --segment 53.0 57.0
 ```
 
+뒤에서 찍은 영상은 각도와 타점이 다르게 보여 채점에 쓸 수 없습니다. 대신 앱에서 '뒤에서' 버튼으로 보는 모범 동작으로 넣습니다.
+```powershell
+python training/pro_motion.py 영상.mp4 --title "알카라스 포핸드 (뒤에서)" --start 8.967 --backswing-end 9.367 --impact 9.633 --end 9.967
+```
+
 ## 점수와 피드백 보기
 ```powershell
 python -m analysis.coach data/thetis/forehand_flat/p5_foreflat_s1.avi                    # 실력은 모델이 추정

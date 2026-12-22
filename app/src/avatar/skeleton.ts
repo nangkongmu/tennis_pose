@@ -83,6 +83,14 @@ export function makeFit(box: Box, width: number, height: number, pad = 16, mirro
   };
 }
 
+const BASE_FPS = 30;
+
+/** 한 프레임을 보여 줄 시간(ms). 실제 스윙 시간을 알면 1배속이 실제 속도가 된다. */
+export function frameMs(numFrames: number, speed: number, durationSec?: number | null): number {
+  const base = durationSec && numFrames > 1 ? (durationSec * 1000) / (numFrames - 1) : 1000 / BASE_FPS;
+  return base / speed;
+}
+
 /** 0~1 위치 → 프레임 번호. */
 export function posToFrame(pos: number, numFrames: number): number {
   if (numFrames <= 0) return 0;

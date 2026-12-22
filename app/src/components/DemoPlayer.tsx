@@ -8,6 +8,7 @@ import {
   DRAWN_JOINTS,
   SKELETON_EDGES,
   boundingBox,
+  frameMs,
   highlightJoints,
   makeFit,
   phaseName,
@@ -16,13 +17,26 @@ import {
 import { C } from './ui';
 
 const SPEEDS = [1, 0.5, 0.25];
-const BASE_FPS = 30;
 
-export default function DemoPlayer({ motion, highlight, hand = 'right' }: {
-  motion: ReferenceMotion;
-  highlight?: string | null;
-  hand?: 'right' | 'left';
-}) {
+type Props = { motion: ReferenceMotion; highlight?: string | null; hand?: 'right' | 'left' };
+
+/** 뒤에서 본 동작도 있으면 '옆에서 / 뒤에서'를 골라 볼 수 있다. */
+export default function DemoPlayer({ motion, ...rest }: Props) {
+  const [view, setView] = useState<'side' | 'back'>('side');
+  if (!motion.back) return <Player motion={motion} {...rest} />;
+  return (
+    <View style={styles.wrap}>
+      <View style={styles.row}>
+        <Small title="옆에서" selected={view === 'side'} onPress={() => setView('side')} />
+        <Small title="뒤에서" selected={view === 'back'} onPress={() => setView('back')} />
+      </View>
+      <Player key={view} motion={view === 'back' ? motion.back : motion} {...rest} />
+      {view === 'back' ? <Text style={styles.note}>보기용이에요. 점수는 옆모습으로 매겨요.</Text> : null}
+    </View>
+  );
+}
+
+function Player({ motion, highlight, hand = 'right' }: Props) {
   const { width: screenW } = useWindowDimensions();
   const width = Math.min(screenW - 64, 420);
   const height = width * 1.1;
@@ -42,10 +56,10 @@ export default function DemoPlayer({ motion, highlight, hand = 'right' }: {
 
   useEffect(() => {
     if (!playing) return;
-    const ms = 1000 / (BASE_FPS * SPEEDS[speedIdx]);
+    const ms = frameMs(n, SPEEDS[speedIdx], motion.duration_sec);
     const id = setInterval(() => setFrame((f) => (f + 1) % n), ms);
     return () => clearInterval(id);
-  }, [playing, speedIdx, n]);
+  }, [playing, speedIdx, n, motion.duration_sec]);
 
   const pts = motion.pose[frame].map((p) => fit(p));
   const ok = (j: number) => Number.isFinite(pts[j]?.[0]) && Number.isFinite(pts[j]?.[1]);
@@ -86,10 +100,10 @@ export default function DemoPlayer({ motion, highlight, hand = 'right' }: {
   );
 }
 
-function Small({ title, onPress }: { title: string; onPress: () => void }) {
+function Small({ title, onPress, selected = false }: { title: string; onPress: () => void; selected?: boolean }) {
   return (
-    <Pressable onPress={onPress} style={styles.small}>
-      <Text style={styles.smallText}>{title}</Text>
+    <Pressable onPress={onPress} style={[styles.small, selected && styles.selected]}>
+      <Text style={[styles.smallText, selected && styles.selectedText]}>{title}</Text>
     </Pressable>
   );
 }
@@ -101,4 +115,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8 },
   small: { borderWidth: 1, borderColor: C.primary, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
   smallText: { color: C.primary, fontSize: 14 },
+  selected: { backgroundColor: C.primary },
+  selectedText: { color: '#FFFFFF' },
+  note: { color: C.sub, fontSize: 13 },
 });

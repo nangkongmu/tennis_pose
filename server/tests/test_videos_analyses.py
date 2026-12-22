@@ -112,6 +112,8 @@ def test_references(client, auth):
     assert set(refs[0]["metric_ranges"]) >= {"knee_angle_impact", "contact_point"}
     detail = client.get(f"/api/v1/references/{refs[0]['id']}", headers=auth).json()
     assert len(detail["motion"]["pose"]) == 60  # 모범 동작 60프레임
+    assert len(detail["motion"]["back"]["pose"]) == 60  # 뒤에서 본 모습
+    assert 0.5 < detail["motion"]["back"]["duration_sec"] < 2
     assert client.get("/api/v1/references/999", headers=auth).status_code == 404
 
 

@@ -13,7 +13,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-DEFAULT_MODEL_PATH = Path(__file__).resolve().parent.parent / "models" / "skill_v1.pkl"
+SKILL_VERSION = "v1"  # 채점 기준 버전(scoring.STANDARDS_VERSION)과 따로 관리한다
+DEFAULT_MODEL_PATH = Path(__file__).resolve().parent.parent / "models" / f"skill_{SKILL_VERSION}.pkl"
 LEVEL_ORDER = ("beginner", "intermediate", "advanced")
 
 

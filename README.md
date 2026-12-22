@@ -69,13 +69,20 @@ python training/train.py              # 4. 실력 추정 모델 → models/skill
 - `data/raw` 에 영상이 없으면 THETIS(`data/thetis/`)로 **임시 기준**을 만듭니다. THETIS는 정면 촬영이고
   초급·상급만 있어서, 측면 영상이 모이면 위 명령을 다시 실행해 기준을 바꿔야 합니다.
 - 관절이 잘못 잡힌 영상은 `data/excluded.txt` 에 이름을 한 줄씩 적으면 빠집니다.
+- 위에서 만드는 v1 기준은 지금 채점에 쓰지 않습니다 (실력 추정 모델에만 필요). 채점 버전은 `analysis/scoring.py` 의 `STANDARDS_VERSION` 입니다.
+
+### 100점 기준(프로 선수) 다시 만들기
+측면 포핸드가 하나씩 들어 있는 구간(초)을 골라 넣습니다. 첫 구간이 앱의 모범 동작이 됩니다.
+```powershell
+python training/pro_reference.py 영상.mp4 --name 알카라스 --segment 45.9 49.7 --segment 53.0 57.0
+```
 
 ## 점수와 피드백 보기
 ```powershell
 python -m analysis.coach data/thetis/forehand_flat/p5_foreflat_s1.avi                    # 실력은 모델이 추정
 python -m analysis.coach data/thetis/forehand_flat/p5_foreflat_s1.avi --level intermediate # 내 실력 지정
 ```
-비교 기준은 '내 실력보다 한 단계 위'입니다. 초급은 피드백 2개(숫자 없이), 중급·상급은 3개(숫자 포함),
+비교 기준은 실력과 상관없이 **알카라스의 측면 포핸드(100점)** 입니다 (`models/standards_v2.json`). 초급은 피드백 2개(숫자 없이), 중급·상급은 3개(숫자 포함),
 상급은 기준 스윙과 구간별 비교(DTW)가 하나 더 붙습니다.
 
 ## 서버 켜기 (Docker)

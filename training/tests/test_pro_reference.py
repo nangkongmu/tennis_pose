@@ -7,11 +7,12 @@ import pytest
 
 from analysis.coach import coach
 from analysis.features import swing_features
+from analysis.joints import JOINT_NAMES
 from analysis.pose_extractor import PoseSequence
 from analysis.scoring import CORE_METRICS, STANDARDS_VERSION, load_standards, score_swing
 from analysis.tests.conftest import standing_pose
 from analysis.tests.test_swing_detector import make_swing
-from training.pro_reference import TOLERANCE, build, moving_frames, pro_ranges
+from training.pro_reference import TOLERANCE, build, joint_ranges, moving_frames, pro_ranges
 
 LEVELS = ("beginner", "intermediate", "advanced")
 
@@ -35,6 +36,15 @@ def test_missing_metric_is_an_error():
         pro_ranges([{c: 100.0 for c in CORE_METRICS} | {"contact_point": np.nan}])
 
 
+def test_joint_ranges_skip_bad_backswing_and_hidden_joints():
+    a, b = {n: 100.0 for n in JOINT_NAMES}, {n: 120.0 for n in JOINT_NAMES}
+    a["off_elbow_follow_through"] = b["off_elbow_follow_through"] = np.nan
+    r = joint_ranges([a, b], bad_backswing=(1,))
+    assert (r["hit_wrist_impact"]["min"], r["hit_wrist_impact"]["max"]) == (90.0, 130.0)
+    assert (r["hit_wrist_backswing"]["max"], r["hit_wrist_backswing"]["count"]) == (110.0, 1)
+    assert "off_elbow_follow_through" not in r
+
+
 @pytest.mark.parametrize("level", LEVELS)
 def test_pro_swing_itself_scores_100_at_every_level(tmp_path, level):
     raw = PoseSequence(make_swing(standing_pose()), 30.0, 600, 600)
@@ -45,6 +55,7 @@ def test_pro_swing_itself_scores_100_at_every_level(tmp_path, level):
     assert result["score"]["total"] == 100.0
     assert result["score"]["target_level"] == "pro"
     assert [f["metric_code"] for f in result["feedback"]] == ["all"]
+    assert {c["status"] for j in result["joints"] for c in j["phases"].values()} == {"ok"}
 
 
 @pytest.mark.parametrize("level", LEVELS)
@@ -52,5 +63,6 @@ def test_shipped_standards_use_alcaraz_as_100(level):
     standards = load_standards()
     assert standards["version"] == STANDARDS_VERSION and standards["sources"] == ["알카라스"]
     middle = {c: m["median"] for c, m in standards["levels"]["pro"]["metrics"].items()}
+    assert len(standards["levels"]["pro"]["joints"]) >= 30  # 관절별 비교 기준도 들어 있다
     result = score_swing(middle, standards, level)
     assert (result.total, result.target_level, len(result.metrics)) == (100.0, "pro", 5)

@@ -73,8 +73,9 @@ python training/train.py              # 4. 실력 추정 모델 → models/skill
 
 ### 100점 기준(프로 선수) 다시 만들기
 측면 포핸드가 하나씩 들어 있는 구간(초)을 골라 넣습니다. 첫 구간이 앱의 모범 동작이 됩니다.
+`--bad-backswing 2` 는 2번째 구간에서 백스윙 끝이 잘못 잡혀서, 그 값을 관절별 기준에서 뺀다는 뜻입니다.
 ```powershell
-python training/pro_reference.py 영상.mp4 --name 알카라스 --segment 45.9 49.7 --segment 53.0 57.0
+python training/pro_reference.py 영상.mp4 --name 알카라스 --segment 45.9 49.7 --segment 53.0 57.0 --bad-backswing 2
 ```
 
 ## 점수와 피드백 보기

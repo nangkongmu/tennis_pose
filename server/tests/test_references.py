@@ -18,4 +18,4 @@ def test_new_version_replaces_old_one(client):
         assert [(r.name, r.is_active) for r in refs] == [("포핸드 기준 스윙 (v1)", False), ("알카라스 포핸드", True)]
         assert active_reference(db).name == "알카라스 포핸드"
         active = db.scalars(select(MetricStandard.version).where(MetricStandard.is_active.is_(True))).all()
-        assert set(active) == {"v2"}
+        assert set(active) == {"v3"}

@@ -7,7 +7,7 @@
   python training/pro_motion.py 영상.mp4 --title "알카라스 포핸드 (뒤에서)" \
       --start 8.967 --backswing-end 9.367 --impact 9.633 --end 9.967
 
-결과: models/reference_v2_back.json (채점용 reference_v2.json 옆에 두면 서버가 함께 보내 준다)
+결과: models/reference_v3_back.json (채점용 reference_v3.json 옆에 두면 서버가 함께 보내 준다)
 """
 
 from __future__ import annotations
@@ -77,7 +77,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--title", required=True)
     for name in ("start", "backswing-end", "impact", "end"):
         ap.add_argument(f"--{name}", type=float, required=True, help="초")
-    ap.add_argument("--out", default=str(MODELS_DIR / "reference_v2_back.json"))
+    ap.add_argument("--out", default=str(MODELS_DIR / "reference_v3_back.json"))
     args = ap.parse_args(argv)
 
     import cv2

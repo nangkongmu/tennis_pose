@@ -1,6 +1,6 @@
 """피드백 문장 만들기 (분석 파이프라인 7단계, 기획서 7-4). 규칙 문장만 쓴다.
 
-- 비교 기준: 알카라스 스윙 (기준 v2, scoring.pick_target_level). 실력은 말투와 개수에만 쓴다.
+- 비교 기준: 알카라스 스윙 (기준 v3, scoring.pick_target_level). 실력은 말투와 개수에만 쓴다.
 - 우선순위 = (기준에서 벗어난 정도) × (지표 중요도, SHAP 평균) × (실력별 우선 지표 가산).
 - 개수: 초급 최대 2개, 중급·상급 최대 3개. 상급은 기준 스윙과의 구간별 차이(DTW)를 덧붙인다.
 - 말투: 초급은 쉽고 짧게(숫자 없이), 중급은 숫자와 이유, 상급은 정밀한 수치와 기준 범위.
@@ -164,8 +164,9 @@ def make_feedback(
         for i, (sev, m) in enumerate(candidates[: MAX_ITEMS[level]])
     ]
     if level == "advanced" and curve_diffs:
-        top = max(curve_diffs, key=lambda d: abs(d.worst_phase_diff))
-        if abs(top.worst_phase_diff) >= DTW_MIN_DIFF:
+        # 선수 자신의 스윙끼리도 나는 차이보다 클 때만 알려 준다
+        top = max(curve_diffs, key=lambda d: abs(d.worst_phase_diff) - d.normal_diff)
+        if abs(top.worst_phase_diff) - top.normal_diff >= DTW_MIN_DIFF:
             items.append(FeedbackItem(
                 f"curve_{top.angle}", len(items) + 1, curve_message(top), abs(top.worst_phase_diff)
             ))

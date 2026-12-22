@@ -1,7 +1,8 @@
 """기준 스윙(reference_swings)과 실력별 기준 범위(metric_standards)를 DB에 채운다.
 
-원본은 학습 단계가 만든 models/reference_v1.json, models/standards_v1.json 파일이다.
-이미 들어 있으면 아무것도 하지 않는다 (서버를 여러 번 켜도 안전).
+원본은 models/reference_{버전}.json, models/standards_{버전}.json 파일이다.
+이미 들어 있으면 다시 넣지 않는다 (서버를 여러 번 켜도 안전).
+버전이 바뀌면 예전 버전은 지우지 않고 꺼 둔다(is_active=False).
 """
 
 from __future__ import annotations
@@ -9,9 +10,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from analysis.scoring import STANDARDS_VERSION
 from app.models import MetricStandard, ReferenceSwing
 
 MODELS_DIR = Path(__file__).resolve().parents[3] / "models"
@@ -30,7 +32,7 @@ def load_json(path: Path) -> dict | None:
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 
 
-def sync_reference_data(db: Session, version: str = "v1", models_dir: Path = MODELS_DIR) -> None:
+def sync_reference_data(db: Session, version: str = STANDARDS_VERSION, models_dir: Path = MODELS_DIR) -> None:
     standards = load_json(models_dir / f"standards_{version}.json")
     ref = load_json(models_dir / f"reference_{version}.json")
 
@@ -44,6 +46,9 @@ def sync_reference_data(db: Session, version: str = "v1", models_dir: Path = MOD
                     max_value=float(r["max"]), weight=weights.get(code), sample_count=r.get("count"),
                     is_active=True,
                 ))
+        db.execute(update(MetricStandard).where(
+            MetricStandard.stroke_type == standards.get("stroke", "forehand"), MetricStandard.version != version,
+        ).values(is_active=False))
 
     path = f"models/reference_{version}.json"
     if ref and not db.scalar(select(ReferenceSwing.id).where(ReferenceSwing.keypoints_path == path)):
@@ -53,9 +58,13 @@ def sync_reference_data(db: Session, version: str = "v1", models_dir: Path = MOD
             m = standards["levels"][level]["metrics"]
             ranges = {c: [m[c]["min"], m[c]["max"]] for c in CORE if c in m}
         db.add(ReferenceSwing(
-            name=f"포핸드 기준 스윙 ({version})", stroke_type=ref.get("stroke", "forehand"),
+            name=ref.get("title") or f"포핸드 기준 스윙 ({version})", stroke_type=ref.get("stroke", "forehand"),
             dominant_hand="right", keypoints_path=path, metric_ranges=ranges, is_active=True,
         ))
+        db.execute(update(ReferenceSwing).where(
+            ReferenceSwing.stroke_type == ref.get("stroke", "forehand"), ReferenceSwing.keypoints_path != path,
+            ReferenceSwing.keypoints_path.like("models/reference_%"),
+        ).values(is_active=False))
     db.commit()
 
 

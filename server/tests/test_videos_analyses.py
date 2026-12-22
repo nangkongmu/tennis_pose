@@ -30,7 +30,7 @@ def test_beginner_gets_at_most_two_feedbacks(client, storage):
     headers = signup_and_login(client, "b@test.com", skill_level="beginner")
     aid = client.post("/api/v1/videos/upload", headers=headers, files=video_file()).json()["id"]
     body = client.get(f"/api/v1/analyses/{aid}", headers=headers).json()
-    assert body["target_level"] in ("intermediate", "advanced")  # 한 단계 위
+    assert body["target_level"] == "pro"  # 실력과 상관없이 알카라스 기준
     assert len(body["feedbacks"]) <= 2
 
 

@@ -9,6 +9,7 @@ describe('labels', () => {
   });
   it('실력 이름', () => {
     expect(levelLabel('intermediate')).toBe('중급');
+    expect(levelLabel('pro')).toBe('알카라스(프로)');
     expect(levelLabel(null)).toBe('-');
   });
   it('점수 색', () => {

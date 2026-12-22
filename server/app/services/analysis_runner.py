@@ -126,6 +126,7 @@ def run_analysis(
     from analysis.pose_extractor import extract_landmarks, preprocess
     from analysis.renderer import render_video
     from analysis.setup_checker import check_video_start
+    from analysis.skill_model import SKILL_VERSION
     from analysis.swing_detector import SwingPhases, choose_hitting_hand
 
     try:
@@ -166,7 +167,7 @@ def run_analysis(
         video_out = to_h264(video_out)
 
     prediction = result.get("skill_prediction")
-    has_model = (MODELS / f"skill_{result['standards_version'] or 'v1'}.pkl").exists()
+    has_model = (MODELS / f"skill_{SKILL_VERSION}.pkl").exists()
     total = result["score"]["total"]
     run = RunResult(
         total_score=None if total is None else int(round(total)),
@@ -177,7 +178,7 @@ def run_analysis(
         target_level=result["score"]["target_level"],
         estimated_level=prediction["level"] if prediction else None,
         standards_version=result["standards_version"],
-        model_version=result["standards_version"] if has_model else None,
+        model_version=SKILL_VERSION if has_model else None,
         metrics=metrics,
         feedbacks=feedbacks,
         details={

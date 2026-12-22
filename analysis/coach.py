@@ -26,6 +26,7 @@ from analysis.compare import compare_curves  # noqa: E402
 from analysis.errors import AnalysisError  # noqa: E402
 from analysis.features import FEATURE_KO, SwingData, swing_features  # noqa: E402
 from analysis.feedback import make_feedback  # noqa: E402
+from analysis.joints import PHASE_KO, STATUS_KO, compare_joints  # noqa: E402
 from analysis.pose_extractor import PoseSequence, extract_landmarks  # noqa: E402
 from analysis.scoring import LEVEL_KO, LEVELS, load_standards, score_swing  # noqa: E402
 from analysis.skill_model import load_skill_model, predict_skill  # noqa: E402
@@ -85,6 +86,7 @@ def coach(
         "score": score.to_dict(),
         "curve_diffs": [d.to_dict() for d in curve_diffs],
         "feedback": [f.to_dict() for f in feedback],
+        "joints": compare_joints(swing.joints, standards["levels"][score.target_level].get("joints", {})),
         "provisional": score.provisional,
         "standards_version": score.standards_version,
     }
@@ -108,6 +110,13 @@ def print_report(name: str, r: dict) -> None:
         val = "-" if m["value"] is None else f"{m['value']:.2f}"
         score = "-" if m["score"] is None else f"{m['score']:.0f}점"
         print(f"    {m['name']:<8} {val:>8}  (기준 {m['min']:.2f}~{m['max']:.2f})  {score}")
+    print("  관절별 (백스윙 / 임팩트 / 팔로스루):")
+    for j in r["joints"]:
+        cells = []
+        for p in PHASE_KO:
+            c = j["phases"][p]
+            cells.append("안 보임" if c["value"] is None else f"{c['value']:.0f}° {STATUS_KO[c['status']]}")
+        print(f"    {j['name']}: " + " / ".join(cells))
     print("  피드백:")
     for f in r["feedback"]:
         print(f"    {f['priority']}. {f['message']}")

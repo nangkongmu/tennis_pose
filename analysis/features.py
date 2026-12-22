@@ -17,13 +17,12 @@ import numpy as np
 from analysis.landmarks import (
     LEFT_ANKLE,
     LEFT_HIP,
-    LEFT_SHOULDER,
     RIGHT_ANKLE,
     RIGHT_HIP,
-    RIGHT_SHOULDER,
     RIGHT_WRIST,
 )
-from analysis.metrics import angle_series, compute_metrics
+from analysis.joints import joint_values
+from analysis.metrics import angle_series, compute_metrics, trunk_lean
 from analysis.pose_extractor import PoseSequence, preprocess
 from analysis.swing_detector import SwingPhases, detect_hitting_hand, detect_swing, torso_length
 
@@ -91,6 +90,7 @@ class SwingData:
     features: dict[str, float]
     curves: dict[str, np.ndarray]  # 각도 곡선, 각각 SWING_FRAMES 길이
     pose: np.ndarray  # 정규화된 스윙 관절 좌표 (SWING_FRAMES, 33, 2) - 모범 동작 재생용
+    joints: dict[str, float]  # 관절별 세부 각도, 이름 "{관절}_{구간}" (analysis/joints.py)
 
 
 def normalize_landmarks(landmarks: np.ndarray) -> np.ndarray:
@@ -118,15 +118,6 @@ def resample(values: np.ndarray, length: int = SWING_FRAMES) -> np.ndarray:
         else:
             out[:, k] = np.interp(dst, src[good], col[good])
     return out.reshape((length,) + values.shape[1:])
-
-
-def trunk_lean(landmarks: np.ndarray) -> np.ndarray:
-    """몸통 기울기: 골반 중심→어깨 중심 선이 수직에서 기운 각도(도). 0 = 똑바로 섬."""
-    xy = landmarks[..., :2]
-    shoulder = (xy[:, LEFT_SHOULDER] + xy[:, RIGHT_SHOULDER]) / 2
-    hip = (xy[:, LEFT_HIP] + xy[:, RIGHT_HIP]) / 2
-    d = shoulder - hip
-    return np.degrees(np.arctan2(np.abs(d[:, 0]), -d[:, 1]))
 
 
 def swing_features_from_landmarks(landmarks: np.ndarray, fps: float, hand: str = "right") -> SwingData:
@@ -170,7 +161,9 @@ def swing_features_from_landmarks(landmarks: np.ndarray, fps: float, hand: str =
 
     curves = {a: resample(series[a][swing]) for a in ANGLES}
     pose = resample(normalize_landmarks(landmarks)[swing])
-    return SwingData(hand, phases, {k: f[k] for k in FEATURE_NAMES}, curves, pose)
+    return SwingData(
+        hand, phases, {k: f[k] for k in FEATURE_NAMES}, curves, pose, joint_values(landmarks, phases)
+    )
 
 
 def swing_features(raw: PoseSequence, hand: str = "auto") -> SwingData:

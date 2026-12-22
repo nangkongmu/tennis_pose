@@ -186,6 +186,7 @@ def run_analysis(
             "user_level": result["user_level"],
             "skill_prediction": prediction,
             "curve_diffs": result["curve_diffs"],
+            "joints": result["joints"],
             "provisional": result["provisional"],
             "setup_check": setup,
         },

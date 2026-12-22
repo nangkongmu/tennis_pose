@@ -28,6 +28,7 @@ from training.common import (  # noqa: E402
 )
 
 from analysis.features import ANGLES, FEATURE_NAMES, swing_features  # noqa: E402
+from analysis.joints import JOINT_COLUMNS, JOINT_PREFIX  # noqa: E402
 from analysis.pose_extractor import PoseSequence  # noqa: E402
 
 LABEL_COLUMNS = ["name", "skill", "stroke", "person", "source", "hand",
@@ -63,6 +64,7 @@ def main(argv: list[str] | None = None) -> int:
             "backswing_start": p.backswing_start, "backswing_end": p.backswing_end,
             "impact": p.impact, "follow_end": p.follow_end,
             **{k: round(v, 4) if np.isfinite(v) else np.nan for k, v in swing.features.items()},
+            **{JOINT_PREFIX + k: v for k, v in swing.joints.items()},
         })
         curves.append(np.stack([swing.curves[a] for a in ANGLES]))
         poses.append(swing.pose)
@@ -71,7 +73,7 @@ def main(argv: list[str] | None = None) -> int:
     if not rows:
         print("특징값을 만든 영상이 없습니다.")
         return 1
-    df = pd.DataFrame(rows, columns=LABEL_COLUMNS + FEATURE_NAMES)
+    df = pd.DataFrame(rows, columns=LABEL_COLUMNS + FEATURE_NAMES + JOINT_COLUMNS)
     df.to_csv(FEATURES_PATH, index=False, encoding="utf-8")
     np.savez_compressed(
         CURVES_PATH,

@@ -3,6 +3,7 @@ import pandas as pd
 import pytest
 
 from analysis.features import FEATURE_NAMES
+from analysis.joints import JOINT_COLUMNS, JOINT_NAMES
 from training.common import load_excluded, person_from_name, thetis_skill
 from training.standards import choose_rows, level_ranges
 
@@ -25,7 +26,7 @@ def frame(source="raw"):
     rows = []
     for skill, center in (("beginner", 160.0), ("advanced", 135.0)):
         for i in range(8):
-            r = {n: float(i) for n in FEATURE_NAMES}
+            r = {n: float(i) for n in FEATURE_NAMES + JOINT_COLUMNS}
             r["knee_angle_impact"] = center + i
             rows.append({"name": f"{skill}_{i}", "skill": skill, "person": f"{skill}{i % 4}", "source": source, **r})
     return pd.DataFrame(rows)
@@ -37,6 +38,7 @@ def test_level_ranges_are_quartiles():
     assert knee["min"] == pytest.approx(np.percentile(160 + np.arange(8), 25))
     assert knee["max"] == pytest.approx(np.percentile(160 + np.arange(8), 75))
     assert levels["advanced"]["people"] == 4
+    assert list(levels["advanced"]["joints"]) == JOINT_NAMES
 
 
 def test_choose_rows_prefers_raw_over_thetis():

@@ -49,6 +49,17 @@ export type MetricOut = {
   score: number | null;
 };
 
+/** 관절별 세부 분석 (details.joints, analysis/joints.py). 총점에는 들어가지 않는다. */
+export type JointPhase = 'backswing' | 'impact' | 'follow_through';
+export type JointCell = {
+  value: number | null; // 각도(°). 잘 안 보였으면 null
+  min: number | null;
+  max: number | null;
+  status: 'ok' | 'slight' | 'big' | 'unknown';
+  direction: 'low' | 'high' | null;
+};
+export type JointOut = { code: string; name: string; phases: Record<JointPhase, JointCell> };
+
 export type FeedbackOut = {
   priority: number;
   metric: string;

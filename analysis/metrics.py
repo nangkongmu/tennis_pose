@@ -80,6 +80,15 @@ def shoulder_rotation(landmarks: np.ndarray) -> np.ndarray:
     )
 
 
+def trunk_lean(landmarks: np.ndarray) -> np.ndarray:
+    """몸통 기울기: 골반 중심→어깨 중심 선이 수직에서 기운 각도(도). 0 = 똑바로 섬."""
+    xy = landmarks[..., :2]
+    shoulder = (xy[:, LEFT_SHOULDER] + xy[:, RIGHT_SHOULDER]) / 2
+    hip = (xy[:, LEFT_HIP] + xy[:, RIGHT_HIP]) / 2
+    d = shoulder - hip
+    return np.degrees(np.arctan2(np.abs(d[:, 0]), -d[:, 1]))
+
+
 def angle_series(landmarks: np.ndarray) -> dict[str, np.ndarray]:
     """프레임별 각도 곡선 3개."""
     return {

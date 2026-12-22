@@ -6,9 +6,11 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import type { AnalysisOut } from '../api/types';
 import { useReferenceMotion } from '../avatar/useReferenceMotion';
 import DemoPlayer from '../components/DemoPlayer';
+import JointDetail from '../components/JointDetail';
 import ScoreCard from '../components/ScoreCard';
 import { Button, C, Card, ErrorText, Page } from '../components/ui';
 import { useAppStore } from '../store/useAppStore';
+import { jointsOf } from '../utils/joints';
 import { STATUS_LABELS, levelLabel, metricLabel, scoreColor, setupWarnings } from '../utils/labels';
 
 const POLL_MS = 3000;
@@ -18,6 +20,7 @@ export default function ResultScreen({ analysisId }: { analysisId: number }) {
   const [a, setA] = useState<AnalysisOut | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState(0); // 고른 피드백 순서
+  const [joint, setJoint] = useState<string | null>(null); // 세부 분석에서 고른 관절 (있으면 피드백보다 먼저)
   const [retry, setRetry] = useState(0);
   const [retrying, setRetrying] = useState(false);
   const [waited, setWaited] = useState(0);
@@ -91,7 +94,8 @@ export default function ResultScreen({ analysisId }: { analysisId: number }) {
   }
 
   const warnings = setupWarnings(a.details);
-  const highlight = a.feedbacks[selected]?.highlight_joint ?? null;
+  const highlight = joint ?? a.feedbacks[selected]?.highlight_joint ?? null;
+  const joints = jointsOf(a.details);
 
   return (
     <Page title="분석 결과">
@@ -121,8 +125,8 @@ export default function ResultScreen({ analysisId }: { analysisId: number }) {
         <Text style={styles.h}>고칠 점</Text>
         {a.feedbacks.length === 0 ? <Text style={styles.sub}>잘하고 있어요! 지금처럼 치면 돼요 👍</Text> : null}
         {a.feedbacks.map((f, i) => (
-          <Pressable key={f.priority} onPress={() => setSelected(i)}
-            style={[styles.fb, i === selected && f.highlight_joint !== null && styles.fbOn]}>
+          <Pressable key={f.priority} onPress={() => { setSelected(i); setJoint(null); }}
+            style={[styles.fb, joint === null && i === selected && f.highlight_joint !== null && styles.fbOn]}>
             <Text style={styles.fbTitle}>{f.priority}. {metricLabel(f.metric)}</Text>
             <Text style={styles.fbText}>{f.message}</Text>
           </Pressable>
@@ -139,6 +143,10 @@ export default function ResultScreen({ analysisId }: { analysisId: number }) {
         <Text style={styles.h}>지표 점수</Text>
         {a.metrics.map((m) => <ScoreCard key={m.code} metric={m} />)}
       </Card>
+
+      {joints.length > 0 ? (
+        <JointDetail joints={joints} provisional={a.provisional === true} selected={joint} onSelect={setJoint} />
+      ) : null}
     </Page>
   );
 }

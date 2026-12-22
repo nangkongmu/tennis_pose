@@ -29,6 +29,7 @@ from training.common import CURVES_PATH, FEATURES_PATH, MODELS_DIR  # noqa: E402
 
 from analysis.compare import medoid_index  # noqa: E402
 from analysis.features import FEATURE_NAMES  # noqa: E402
+from analysis.joints import JOINT_COLUMNS, JOINT_PREFIX  # noqa: E402
 from analysis.scoring import CORE_METRICS, LEVEL_KO  # noqa: E402
 
 MEDOID_MAX = 80  # 기준 스윙 고를 때 비교할 최대 스윙 수 (시간 절약)
@@ -46,25 +47,34 @@ def choose_rows(df: pd.DataFrame, include_thetis: bool) -> tuple[pd.DataFrame, b
     return df, bool((df["source"] == "thetis").any())
 
 
+def quartiles(values: pd.Series) -> dict | None:
+    """사분위 범위. 값이 3개보다 적으면 None."""
+    v = values.dropna()
+    if len(v) < 3:
+        return None
+    q25, q50, q75 = np.percentile(v, [25, 50, 75])
+    return {
+        "min": round(float(q25), 3),
+        "max": round(float(q75), 3),
+        "median": round(float(q50), 3),
+        "count": int(len(v)),
+    }
+
+
+def column_ranges(g: pd.DataFrame, columns: dict[str, str]) -> dict:
+    """{결과 이름: 표의 열 이름} → 이름별 사분위 범위."""
+    ranges = {name: quartiles(g[col]) for name, col in columns.items() if col in g}
+    return {name: r for name, r in ranges.items() if r}
+
+
 def level_ranges(df: pd.DataFrame) -> dict:
     levels = {}
     for skill, g in df.groupby("skill"):
-        metrics = {}
-        for name in FEATURE_NAMES:
-            v = g[name].dropna()
-            if len(v) < 3:
-                continue
-            q25, q50, q75 = np.percentile(v, [25, 50, 75])
-            metrics[name] = {
-                "min": round(float(q25), 3),
-                "max": round(float(q75), 3),
-                "median": round(float(q50), 3),
-                "count": int(len(v)),
-            }
         levels[str(skill)] = {
             "sample_count": int(len(g)),
             "people": int(g["person"].nunique()),
-            "metrics": metrics,
+            "metrics": column_ranges(g, {n: n for n in FEATURE_NAMES}),
+            "joints": column_ranges(g, {c.removeprefix(JOINT_PREFIX): c for c in JOINT_COLUMNS}),
         }
     order = list(LEVEL_KO)  # beginner, intermediate, advanced, pro 순서로
     return dict(sorted(levels.items(), key=lambda kv: order.index(kv[0]) if kv[0] in order else 99))

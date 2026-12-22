@@ -7,6 +7,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 from app.deps import DbDep
 from app.models import User
@@ -31,7 +32,11 @@ def signup(body: SignupIn, db: DbDep) -> User:
         data_consent=body.data_consent,
     )
     db.add(user)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as e:  # 가입 버튼을 거의 동시에 두 번 누른 경우
+        db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "이미 가입된 이메일이에요") from e
     db.refresh(user)
     return user
 

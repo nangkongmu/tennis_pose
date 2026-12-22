@@ -12,7 +12,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { Accelerometer } from 'expo-sensors';
 import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { SetupCheckOut } from '../api/types';
@@ -29,14 +29,14 @@ import {
 } from '../camera/setupChecker';
 import SkeletonOverlay from '../components/SkeletonOverlay';
 import { Button, C, ErrorText, Page } from '../components/ui';
-import { useAppStore } from '../store/useAppStore';
+import { currentScreen, useAppStore } from '../store/useAppStore';
 
 const CHECK_INTERVAL_MS = 700;
 const COUNTDOWN_SEC = 3;
 const RECORD_SEC = 5;
 const SPEAK_GAP_MS = 3500;
 
-type Phase = 'checking' | 'countdown' | 'recording' | 'uploading';
+type Phase = 'checking' | 'countdown' | 'recording' | 'uploading' | 'failed';
 
 function say(text: string) {
   Speech.stop();
@@ -45,7 +45,8 @@ function say(text: string) {
 
 export default function CameraScreen() {
   useKeepAwake();
-  const { api, replace, back } = useAppStore();
+  const { api, replaceFrom, back } = useAppStore();
+  const [me] = useState(currentScreen);
   const [permission, requestPermission] = useCameraPermissions();
   const { width } = useWindowDimensions();
   const camH = (width * 4) / 3; // 카메라 사진 비율 3:4 (세로)
@@ -60,6 +61,7 @@ export default function CameraScreen() {
   const [pose, setPose] = useState<SetupCheckOut | null>(null);
   const [step, setStep] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [videoUri, setVideoUri] = useState<string | null>(null); // 올리지 못한 영상 (다시 올리기용)
   const [debug, setDebug] = useState('');
   const [mode, setMode] = useState<'picture' | 'video'>('picture');
 
@@ -120,7 +122,7 @@ export default function CameraScreen() {
             }
           } catch (e) {
             failCount += 1;
-            if (failCount >= 3) setError(e instanceof Error ? e.message : String(e));
+            if (failCount >= 3 && !stop) setError(e instanceof Error ? e.message : String(e));
           }
         }
         const wait = CHECK_INTERVAL_MS - (Date.now() - started);
@@ -191,6 +193,8 @@ export default function CameraScreen() {
   async function startRecording() {
     const cam = camRef.current;
     if (!cam) return;
+    setError(null);
+    setVideoUri(null);
     if (!summaryRef.current || phaseRef.current === 'checking') {
       // '그냥 바로 찍기'로 조건 통과 없이 찍을 때도 그때 상태를 남긴다
       summaryRef.current = setupSummary(poseRef.current.result, items);
@@ -199,33 +203,38 @@ export default function CameraScreen() {
     // 사진 찍기와 동영상 녹화는 같은 카메라 모드에서 못 해서, 녹화 직전에 동영상 모드로 바꾼다
     setMode('video');
     await new Promise((r) => setTimeout(r, 1000));
+    if (currentScreen() !== me) return; // 그사이 나감
     say('시작! 스윙하세요');
     try {
       const video = await cam.recordAsync({ maxDuration: RECORD_SEC });
+      if (currentScreen() !== me) return; // 녹화 중에 나갔으면 올리지 않는다
       setMode('picture');
       if (!video?.uri) throw new Error('녹화된 영상이 없어요');
       say('녹화 끝. 분석할게요');
       await upload(video.uri);
     } catch (e) {
+      if (currentScreen() !== me) return;
       setMode('picture');
       setError(e instanceof Error ? e.message : String(e));
-      setPhaseBoth('checking');
+      setPhaseBoth('failed');
     }
   }
 
   async function upload(uri: string) {
     setPhaseBoth('uploading');
+    setError(null);
+    setVideoUri(uri);
     try {
       const analysis = await api().uploadAndAnalyze(uri, 'swing.mp4', (s, p) =>
         setStep(p !== undefined ? `${s} ${Math.round(p * 100)}%` : s), {
         source: 'camera',
         setupCheck: summaryRef.current,
       });
-      replace({ name: 'result', analysisId: analysis.id });
+      replaceFrom(me, { name: 'result', analysisId: analysis.id });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setStep(null);
-      setPhaseBoth('checking');
+      setPhaseBoth('failed'); // 찍은 영상을 버리지 않고 다시 올릴 수 있게
     }
   }
 
@@ -234,7 +243,15 @@ export default function CameraScreen() {
     return (
       <Page title="촬영">
         <Text style={styles.sub}>스윙을 찍으려면 카메라 권한이 필요해요.</Text>
-        <Button title="카메라 허용하기" onPress={requestPermission} />
+        {permission.canAskAgain ? (
+          <Button title="카메라 허용하기" onPress={requestPermission} />
+        ) : (
+          <>
+            <Text style={styles.sub}>휴대폰 설정에서 카메라를 허용해 주세요.</Text>
+            <Button title="설정 열기" onPress={() => void Linking.openSettings()} />
+            <Button title="다시 확인" kind="ghost" onPress={requestPermission} />
+          </>
+        )}
       </Page>
     );
   }
@@ -245,7 +262,8 @@ export default function CameraScreen() {
     phase === 'countdown' ? `${count}`
       : phase === 'recording' ? '● 녹화 중 — 스윙하세요'
         : phase === 'uploading' ? step ?? '올리는 중…'
-          : firstMessage(items) ?? '좋아요!';
+          : phase === 'failed' ? (videoUri ? '영상을 올리지 못했어요' : '녹화하지 못했어요')
+            : firstMessage(items) ?? '좋아요!';
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
@@ -261,7 +279,7 @@ export default function CameraScreen() {
           onCameraReady={onReady}
           onMountError={(e) => setError(e.message)}
         />
-        {phase !== 'recording' && pose?.landmarks ? (
+        {(phase === 'checking' || phase === 'countdown') && pose?.landmarks ? (
           <SkeletonOverlay landmarks={pose.landmarks} width={width} height={camH} />
         ) : null}
         <View pointerEvents="none" style={[styles.border, { borderColor }]} />
@@ -286,6 +304,16 @@ export default function CameraScreen() {
           {phase === 'recording' ? (
             <Pressable style={styles.smallBtn} onPress={() => camRef.current?.stopRecording()}>
               <Text style={styles.smallBtnText}>녹화 멈추기</Text>
+            </Pressable>
+          ) : null}
+          {phase === 'failed' && videoUri ? (
+            <Pressable style={styles.smallBtn} onPress={() => void upload(videoUri)}>
+              <Text style={styles.smallBtnText}>다시 올리기</Text>
+            </Pressable>
+          ) : null}
+          {phase === 'failed' ? (
+            <Pressable style={styles.smallBtn} onPress={() => { setError(null); setPhaseBoth('checking'); }}>
+              <Text style={styles.smallBtnText}>다시 찍기</Text>
             </Pressable>
           ) : null}
           {phase === 'checking' ? (

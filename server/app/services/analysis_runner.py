@@ -29,6 +29,10 @@ HIGHLIGHT_JOINT: dict[str, str] = {
     "shoulder_rotation": "shoulder",
     "contact_point": "wrist",
     "follow_through": "wrist",
+    # 상급 피드백의 구간별 비교(DTW)
+    "curve_knee_angle": "knee",
+    "curve_elbow_angle": "elbow",
+    "curve_shoulder_rotation": "shoulder",
 }
 
 
@@ -114,25 +118,31 @@ def run_analysis(
     hand: str = "auto",
     render: bool = True,
 ) -> tuple[RunResult, Path, Path | None]:
-    """영상 1개 분석. (결과, 관절 좌표 JSON 파일, 스켈레톤 영상 파일 또는 None)."""
+    """영상 1개 분석. hand 는 사용자 프로필의 치는 손(right/left) 또는 auto. (결과, 관절 좌표 JSON 파일, 스켈레톤 영상 파일 또는 None)."""
     from analysis.coach import MODELS, coach
+    from analysis.errors import AnalysisError
     from analysis.landmarks import LEFT_WRIST, RIGHT_WRIST
     from analysis.metrics import angle_series
     from analysis.pose_extractor import extract_landmarks, preprocess
     from analysis.renderer import render_video
     from analysis.setup_checker import check_video_start
-    from analysis.swing_detector import SwingPhases
+    from analysis.swing_detector import SwingPhases, choose_hitting_hand
 
-    raw = extract_landmarks(video_path)
+    try:
+        raw = extract_landmarks(video_path)
+    except FileNotFoundError as e:
+        raise AnalysisError("영상 파일을 열 수 없어요. 다른 영상으로 다시 해 주세요") from e
     if raw.num_frames < 3:
-        raise ValueError("영상에서 프레임을 거의 읽지 못했어요")
+        raise AnalysisError("영상에서 프레임을 거의 읽지 못했어요")
     found = int((raw.landmarks[:, :, 3] > 0).any(axis=1).sum())
     if found < max(3, raw.num_frames // 4):
-        raise ValueError("영상에서 사람을 거의 찾지 못했어요. 전신이 나오게 측면에서 찍어 주세요")
+        raise AnalysisError("영상에서 사람을 거의 찾지 못했어요. 전신이 나오게 측면에서 찍어 주세요")
 
     # F2: 앞부분 1초로 촬영 조건 검사 (안 맞아도 분석은 하고, 결과 화면에 경고를 띄운다)
     setup = check_video_start(raw.landmarks, raw.fps, raw.height)
 
+    if hand != "auto":
+        hand = choose_hitting_hand(preprocess(raw).landmarks, raw.fps, hand)
     result = coach(raw, level=skill_level, hand=hand)
     metrics, feedbacks = to_rows(result)
     phases = SwingPhases(**result["phases"])

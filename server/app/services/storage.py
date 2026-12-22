@@ -17,7 +17,7 @@ class Storage(Protocol):
     def upload_file(self, local_path: str | Path, key: str, content_type: str | None = None) -> None: ...
     def upload_fileobj(self, fileobj: BinaryIO, key: str, content_type: str | None = None) -> None: ...
     def download_file(self, key: str, local_path: str | Path) -> None: ...
-    def exists(self, key: str) -> bool: ...
+    def size(self, key: str) -> int | None: ...
     def delete(self, key: str) -> None: ...
     def presigned_get_url(self, key: str, expires: int = 3600) -> str: ...
     def presigned_put_url(self, key: str, content_type: str, expires: int = 900) -> str: ...
@@ -59,14 +59,14 @@ class S3Storage:
     def download_file(self, key, local_path):
         self.client.download_file(self.bucket, key, str(local_path))
 
-    def exists(self, key):
+    def size(self, key):
+        """파일 크기(바이트). 파일이 없으면 None."""
         from botocore.exceptions import ClientError
 
         try:
-            self.client.head_object(Bucket=self.bucket, Key=key)
-            return True
+            return int(self.client.head_object(Bucket=self.bucket, Key=key)["ContentLength"])
         except ClientError:
-            return False
+            return None
 
     def delete(self, key):
         self.client.delete_object(Bucket=self.bucket, Key=key)

@@ -1,15 +1,15 @@
 /** 로그인 / 회원가입. 서버 주소도 여기서 바꿀 수 있다. */
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput } from 'react-native';
 
 import { Api } from '../api/client';
 import type { Level } from '../api/types';
-import { Button, C, Card, ErrorText, Page } from '../components/ui';
+import { Button, C, Card, Chips, ErrorText, Page } from '../components/ui';
 import { useAppStore } from '../store/useAppStore';
 import { LEVEL_LABELS } from '../utils/labels';
 
 export default function LoginScreen() {
-  const { serverUrl, setServerUrl, setSession } = useAppStore();
+  const { serverUrl, setServerUrl, setSession, notice, canReconnect, init } = useAppStore();
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -65,7 +65,8 @@ export default function LoginScreen() {
             <Chips options={[['right', '오른손'], ['left', '왼손']]} value={hand} onChange={setHand} />
           </>
         ) : null}
-        <ErrorText message={error} />
+        <ErrorText message={error ?? notice} />
+        {canReconnect ? <Button title="다시 연결하기" kind="ghost" onPress={() => void init()} /> : null}
         <Button title={signup ? '가입하고 시작' : '로그인'} onPress={submit} loading={busy}
           disabled={!email || password.length < (signup ? 8 : 1)} />
         <Pressable onPress={() => { setMode(signup ? 'login' : 'signup'); setError(null); }}>
@@ -88,30 +89,10 @@ export default function LoginScreen() {
   );
 }
 
-function Chips<T extends string>({ options, value, onChange }: {
-  options: [T, string][];
-  value: T;
-  onChange: (v: T) => void;
-}) {
-  return (
-    <View style={styles.chips}>
-      {options.map(([v, label]) => (
-        <Pressable key={v} onPress={() => onChange(v)} style={[styles.chip, v === value && styles.chipOn]}>
-          <Text style={[styles.chipText, v === value && { color: '#fff' }]}>{label}</Text>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   hello: { fontSize: 24, fontWeight: '700', textAlign: 'center', marginVertical: 16, color: C.text },
   input: { borderWidth: 1, borderColor: C.line, borderRadius: 8, padding: 12, fontSize: 16, backgroundColor: '#fff' },
   label: { fontSize: 14, color: C.sub, marginTop: 4 },
   link: { color: C.primary, textAlign: 'center', paddingVertical: 8 },
   small: { color: C.sub, fontSize: 13, textAlign: 'center' },
-  chips: { flexDirection: 'row', gap: 8 },
-  chip: { borderWidth: 1, borderColor: C.primary, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 6 },
-  chipOn: { backgroundColor: C.primary },
-  chipText: { color: C.primary },
 });

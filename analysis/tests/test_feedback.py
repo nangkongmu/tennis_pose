@@ -73,3 +73,9 @@ def test_target_angle_rounds_toward_inside_range():
     assert "160°" in metric_message(knee, "intermediate")  # 165°는 범위 밖이라 안 됨
     low = m("knee_angle_impact", 120, 132.4, 163.6, "low", 0.3)
     assert "135°" in metric_message(low, "intermediate")
+
+
+def test_target_stays_inside_narrow_range():
+    """범위가 5°보다 좁아도 목표 각도가 범위를 벗어나지 않는다."""
+    low = m("knee_angle_impact", 140, 156, 159, "low", 1.0)
+    assert "156° 정도로" in metric_message(low, "intermediate")  # 올림하면 160°(범위 밖)

@@ -13,6 +13,7 @@ celery_app = Celery("tennis_pose", broker=settings.redis_url, backend=settings.r
 celery_app.conf.update(
     task_acks_late=True,  # 워커가 죽으면 작업을 다시 받는다
     worker_prefetch_multiplier=1,  # 분석은 무거우니 하나씩
+    task_soft_time_limit=900,  # 15분 넘게 걸리면 실패로 처리 (다음 분석이 막히지 않게)
     task_track_started=True,
     result_expires=3600,
     timezone="Asia/Seoul",

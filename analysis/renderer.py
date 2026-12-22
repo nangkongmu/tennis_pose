@@ -41,37 +41,45 @@ def phase_label(frame: int, phases: SwingPhases | None) -> str | None:
     return None
 
 
+def draw_scale(frame: np.ndarray) -> float:
+    """화면 크기에 맞춘 그리기 배율. 짧은 변 480px = 1배 (작은 영상도 1배보다 줄이지 않는다)."""
+    return max(1.0, min(frame.shape[:2]) / 480.0)
+
+
 def draw_skeleton(
     frame: np.ndarray, joints: np.ndarray, hitting_wrist: int = RIGHT_WRIST
 ) -> np.ndarray:
     """프레임 한 장에 뼈대를 그린다. joints: (33, ≥2) 픽셀 좌표. NaN 관절은 건너뜀."""
     out = frame.copy()
+    k = draw_scale(frame)
     pts = joints[:, :2]
     ok = np.all(np.isfinite(pts), axis=1)
     for a, b in SKELETON_EDGES:
         if ok[a] and ok[b]:
-            cv2.line(out, _pt(pts[a]), _pt(pts[b]), BONE_COLOR, 2, cv2.LINE_AA)
+            cv2.line(out, _pt(pts[a]), _pt(pts[b]), BONE_COLOR, round(2 * k), cv2.LINE_AA)
     for j in range(11, len(pts)):  # 얼굴 관절(0~10)은 생략
         if ok[j]:
-            cv2.circle(out, _pt(pts[j]), 4, JOINT_COLOR, -1, cv2.LINE_AA)
+            cv2.circle(out, _pt(pts[j]), round(4 * k), JOINT_COLOR, -1, cv2.LINE_AA)
     if ok[hitting_wrist]:
-        cv2.circle(out, _pt(pts[hitting_wrist]), 8, WRIST_COLOR, 2, cv2.LINE_AA)
+        cv2.circle(out, _pt(pts[hitting_wrist]), round(8 * k), WRIST_COLOR, round(2 * k), cv2.LINE_AA)
     return out
 
 
 def annotate(frame: np.ndarray, lines: list[str], label: str | None) -> np.ndarray:
     """왼쪽 위에 글자, 구간 이름이 있으면 테두리 색으로 표시."""
     out = frame
+    k = draw_scale(frame)
+    x = round(10 * k)
     for i, text in enumerate(lines):
-        y = 22 + i * 22
-        cv2.putText(out, text, (10, y), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 0), 3, cv2.LINE_AA)
-        cv2.putText(out, text, (10, y), cv2.FONT_HERSHEY_SIMPLEX, 0.6, TEXT_COLOR, 1, cv2.LINE_AA)
+        y = round((22 + i * 22) * k)
+        cv2.putText(out, text, (x, y), cv2.FONT_HERSHEY_SIMPLEX, 0.6 * k, (0, 0, 0), round(3 * k), cv2.LINE_AA)
+        cv2.putText(out, text, (x, y), cv2.FONT_HERSHEY_SIMPLEX, 0.6 * k, TEXT_COLOR, round(k), cv2.LINE_AA)
     if label:
         color = PHASE_COLORS.get(label, TEXT_COLOR)
         h, w = out.shape[:2]
-        thick = 8 if label == "IMPACT" else 4
+        thick = round((8 if label == "IMPACT" else 4) * k)
         cv2.rectangle(out, (0, 0), (w - 1, h - 1), color, thick)
-        cv2.putText(out, label, (10, h - 15), cv2.FONT_HERSHEY_SIMPLEX, 0.9, color, 2, cv2.LINE_AA)
+        cv2.putText(out, label, (x, h - round(15 * k)), cv2.FONT_HERSHEY_SIMPLEX, 0.9 * k, color, round(2 * k), cv2.LINE_AA)
     return out
 
 

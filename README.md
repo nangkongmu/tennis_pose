@@ -151,7 +151,9 @@ eas build -p android --profile apk
 |------|------|
 | 앱에서 "서버에 연결할 수 없어요" | `docker compose ps` 로 서버 확인 → USB 다시 꽂았으면 `npm run phone` 다시 |
 | 영상 올리기 실패 (포트 9000) | `adb reverse tcp:9000 tcp:9000` |
-| 분석이 계속 "대기 중" | 워커 확인: `docker compose logs -f worker` |
+| 분석이 계속 "대기 중" | `docker compose restart worker` (멈춘 분석을 다시 시작함). 그래도면 `docker compose logs -f worker` |
 | 분석 실패 "사람을 거의 찾지 못했어요" | 전신이 나오게 측면에서 다시 찍기 |
 | 서버 코드를 고쳤는데 그대로임 | `docker compose up -d --build` |
+| 분석 실패 "스윙을 찾지 못했어요" | 가만히 서 있거나 치는 팔이 안 보이는 영상. 스윙이 보이게 다시 찍기 |
+| 점수가 이상함 | 앱 홈의 "실력·치는 손 바꾸기"에서 치는 손 확인 (THETIS 영상은 좌우가 뒤집혀 있어 왼손으로 두어야 맞음) |
 | 통합 테스트 `[실패]` | 그 줄의 괄호 안 설명을 보고, 워커 로그 확인 |

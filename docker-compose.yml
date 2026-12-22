@@ -21,7 +21,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-tennis}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me}
       POSTGRES_DB: ${POSTGRES_DB:-tennis_pose}
-    ports: ["5432:5432"]
+    ports: ["127.0.0.1:5432:5432"]  # 이 PC 에서만 접속
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tennis} -d ${POSTGRES_DB:-tennis_pose}"]
@@ -30,7 +30,7 @@ services:
 
   redis:
     image: redis:7-alpine
-    ports: ["6379:6379"]
+    ports: ["127.0.0.1:6379:6379"]  # 이 PC 에서만 접속
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 3s

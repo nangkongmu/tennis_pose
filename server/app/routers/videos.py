@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+import logging
 import uuid
 from pathlib import Path
 from typing import Annotated
@@ -25,6 +26,7 @@ from app.routers.analyses import analysis_out
 from app.schemas import AnalysisOut, UploadUrlIn, UploadUrlOut, VideoIn, VideoOut
 from app.services.queue import enqueue_analysis
 
+log = logging.getLogger(__name__)
 router = APIRouter(prefix="/videos", tags=["videos"])
 
 VIDEO_EXTS = {".mp4", ".mov", ".avi", ".mkv", ".m4v"}
@@ -66,7 +68,14 @@ def start_analysis(db: DbDep, video: Video) -> Analysis:
         a.started_at = a.finished_at = None
     a.status = "queued"
     db.commit()
-    enqueue_analysis(a.id)
+    try:
+        enqueue_analysis(a.id)
+    except Exception as e:  # 큐(Redis)가 꺼져 있으면 '대기 중'으로 영원히 남지 않게 실패로 바꾼다
+        log.exception("분석 %s 을 큐에 넣지 못함", a.id)
+        a.status = "failed"
+        a.error_message = "분석 서버가 잠시 쉬고 있어요. 조금 뒤에 다시 해 주세요"
+        db.commit()
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, a.error_message) from e
     db.refresh(a)
     return a
 
@@ -83,8 +92,13 @@ def upload_url(body: UploadUrlIn, user: UserDep, storage: StorageDep) -> UploadU
 def register_video(body: VideoIn, user: UserDep, db: DbDep, storage: StorageDep) -> VideoOut:
     if not body.storage_path.startswith(f"videos/{user.id}/"):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "업로드 URL 로 받은 storage_path 를 넣어 주세요")
-    if not storage.exists(body.storage_path):
+    size = storage.size(body.storage_path)
+    if size is None:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "저장소에 영상이 없어요. 업로드가 끝났는지 확인해 주세요")
+    limit_mb = get_settings().max_upload_mb
+    if size > limit_mb * 1024 * 1024:
+        storage.delete(body.storage_path)
+        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, f"영상은 {limit_mb}MB 까지 올릴 수 있어요")
     v = Video(user_id=user.id, source=body.source, stroke_type=body.stroke_type,
               storage_path=body.storage_path, setup_check=body.setup_check)
     db.add(v)

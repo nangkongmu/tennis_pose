@@ -17,7 +17,9 @@ export default function ResultScreen({ analysisId }: { analysisId: number }) {
   const { api, user, replace } = useAppStore();
   const [a, setA] = useState<AnalysisOut | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [highlight, setHighlight] = useState<string | null>(null);
+  const [selected, setSelected] = useState(0); // 고른 피드백 순서
+  const [retry, setRetry] = useState(0);
+  const [retrying, setRetrying] = useState(false);
   const [waited, setWaited] = useState(0);
 
   // 분석이 끝날 때까지 3초마다 확인
@@ -31,7 +33,6 @@ export default function ResultScreen({ analysisId }: { analysisId: number }) {
         if (!alive) return;
         setA(res);
         setError(null);
-        if (res.status === 'done' && res.feedbacks.length > 0) setHighlight(res.feedbacks[0].highlight_joint);
         if (res.status === 'queued' || res.status === 'processing') {
           setWaited(Math.round((Date.now() - started) / 1000));
           timer = setTimeout(tick, POLL_MS);
@@ -47,7 +48,20 @@ export default function ResultScreen({ analysisId }: { analysisId: number }) {
       alive = false;
       if (timer) clearTimeout(timer);
     };
-  }, [api, analysisId]);
+  }, [api, analysisId, retry]);
+
+  async function reanalyze(videoId: number) {
+    setRetrying(true);
+    try {
+      setA(await api().requestAnalysis(videoId));
+      setWaited(0);
+      setRetry((n) => n + 1);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setRetrying(false);
+    }
+  }
 
   if (!a || a.status === 'queued' || a.status === 'processing') {
     return (
@@ -68,13 +82,16 @@ export default function ResultScreen({ analysisId }: { analysisId: number }) {
         <Card>
           <Text style={styles.h}>분석하지 못했어요 😢</Text>
           <Text style={styles.sub}>{a.error_message ?? '알 수 없는 오류'}</Text>
-          <Button title="다른 영상 올리기" onPress={() => replace({ name: 'upload' })} />
+          <ErrorText message={error} />
+          <Button title="다시 분석하기" onPress={() => void reanalyze(a.video_id)} loading={retrying} />
+          <Button title="다른 영상 올리기" kind="ghost" onPress={() => replace({ name: 'upload' })} />
         </Card>
       </Page>
     );
   }
 
   const warnings = setupWarnings(a.details);
+  const highlight = a.feedbacks[selected]?.highlight_joint ?? null;
 
   return (
     <Page title="분석 결과">
@@ -103,14 +120,14 @@ export default function ResultScreen({ analysisId }: { analysisId: number }) {
       <Card>
         <Text style={styles.h}>고칠 점</Text>
         {a.feedbacks.length === 0 ? <Text style={styles.sub}>잘하고 있어요! 지금처럼 치면 돼요 👍</Text> : null}
-        {a.feedbacks.map((f) => (
-          <Pressable key={f.priority} onPress={() => setHighlight(f.highlight_joint)}
-            style={[styles.fb, highlight === f.highlight_joint && styles.fbOn]}>
+        {a.feedbacks.map((f, i) => (
+          <Pressable key={f.priority} onPress={() => setSelected(i)}
+            style={[styles.fb, i === selected && f.highlight_joint !== null && styles.fbOn]}>
             <Text style={styles.fbTitle}>{f.priority}. {metricLabel(f.metric)}</Text>
             <Text style={styles.fbText}>{f.message}</Text>
           </Pressable>
         ))}
-        {a.feedbacks.length > 0 ? <Text style={styles.note}>항목을 누르면 아래 모범 동작에서 그 관절이 빨갛게 보여요</Text> : null}
+        {highlight ? <Text style={styles.note}>항목을 누르면 아래 모범 동작에서 그 관절이 빨갛게 보여요</Text> : null}
       </Card>
 
       <Card>

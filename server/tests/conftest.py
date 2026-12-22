@@ -41,8 +41,8 @@ class MemoryStorage:
     def download_file(self, key, local_path):
         Path(local_path).write_bytes(self.files[key])
 
-    def exists(self, key):
-        return key in self.files
+    def size(self, key):
+        return len(self.files[key]) if key in self.files else None
 
     def delete(self, key):
         self.files.pop(key, None)
@@ -57,13 +57,16 @@ class MemoryStorage:
 def fake_runner(video_path, work_dir, skill_level=None, hand="auto", render=True):
     """MediaPipe 대신 합성 스윙 관절로 진짜 analysis.coach 를 돌린다."""
     from analysis.coach import coach
+    from analysis.errors import AnalysisError
     from analysis.pose_extractor import PoseSequence
     from analysis.tests.conftest import standing_pose
     from analysis.tests.test_swing_detector import make_swing
     from app.services import analysis_runner as ar
 
     if b"broken" in Path(video_path).read_bytes():
-        raise ValueError("영상에서 사람을 거의 찾지 못했어요")
+        raise AnalysisError("영상에서 사람을 거의 찾지 못했어요")
+    if b"crash" in Path(video_path).read_bytes():
+        raise RuntimeError("secret /tmp/path")
     raw = PoseSequence(make_swing(standing_pose()), 30.0, 600, 600)
     result = coach(raw, level=skill_level, hand=hand)
     metrics, feedbacks = ar.to_rows(result)

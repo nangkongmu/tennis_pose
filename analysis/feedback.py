@@ -119,7 +119,10 @@ def metric_message(m: MetricScore, user_level: str) -> str:
     template = TEMPLATES[m.code][m.direction][tone]
     target = m.min if m.direction == "low" else m.max
     if m.code in ANGLE_METRICS:
-        v, t = f"{m.value:.0f}", f"{_round5(target, m.direction):.0f}"
+        rounded = _round5(target, m.direction)
+        if not m.min <= rounded <= m.max:  # 범위가 5°보다 좁으면 반올림한 값이 범위를 벗어날 수 있다
+            rounded = target
+        v, t = f"{m.value:.0f}", f"{rounded:.0f}"
         d = f"{abs(m.value - target):.0f}"
         extra = f" (목표 범위 {m.min:.0f}~{m.max:.0f}°)"
     else:

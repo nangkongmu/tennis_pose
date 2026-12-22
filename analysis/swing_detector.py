@@ -15,6 +15,7 @@ from dataclasses import asdict, dataclass
 
 import numpy as np
 
+from analysis.errors import AnalysisError
 from analysis.landmarks import (
     LEFT_HIP,
     LEFT_SHOULDER,
@@ -26,6 +27,11 @@ from analysis.landmarks import (
 
 # 최고 속도의 이 비율보다 느리면 '거의 멈춤'으로 본다
 STILL_RATIO = 0.15
+# 손목 최고 속도(몸통 길이/초)가 이보다 느리면 스윙이 아닌 것으로 본다.
+# THETIS 포핸드 20개는 3.3~7.9, 가만히 서 있으면 0.3 이하였다.
+MIN_SWING_SPEED = 1.5
+# 프로필의 치는 손과 반대쪽 손목이 이 배수 이상 빠르면 반대쪽을 치는 손으로 본다 (좌우 반전된 영상 등)
+OPPOSITE_HAND_RATIO = 1.5
 
 
 @dataclass
@@ -48,7 +54,7 @@ def torso_length(landmarks: np.ndarray) -> float:
     hip = (landmarks[:, LEFT_HIP, :2] + landmarks[:, RIGHT_HIP, :2]) / 2
     length = float(np.nanmedian(np.linalg.norm(shoulder - hip, axis=1)))
     if not np.isfinite(length) or length <= 0:
-        raise ValueError("몸통 길이를 잴 수 없습니다 (어깨·골반이 잡히지 않음)")
+        raise AnalysisError("몸통 길이를 잴 수 없습니다 (어깨·골반이 잡히지 않음)")
     return length
 
 
@@ -76,6 +82,21 @@ def detect_hitting_hand(landmarks: np.ndarray, fps: float) -> str:
     right = float(np.mean(wrist_speed(landmarks, fps, RIGHT_WRIST)))
     left = float(np.mean(wrist_speed(landmarks, fps, LEFT_WRIST)))
     return "right" if right >= left else "left"
+
+
+def choose_hitting_hand(landmarks: np.ndarray, fps: float, preferred: str) -> str:
+    """사용자가 고른 손(preferred)을 쓰되, 반대쪽 손목이 훨씬 빠를 때만 반대쪽을 고른다.
+
+    속도만으로 고르면(detect_hitting_hand) 두 손이 비슷하게 움직이는 스윙에서 틀리기 쉽다.
+    평균과 최고 속력이 모두 크게 앞설 때만 바꿔서, 관절이 잠깐 튄 것에 속지 않게 한다.
+    """
+    other = "left" if preferred == "right" else "right"
+    wrists = {"right": RIGHT_WRIST, "left": LEFT_WRIST}
+    mine = wrist_speed(landmarks, fps, wrists[preferred])
+    theirs = wrist_speed(landmarks, fps, wrists[other])
+    if all(stat(theirs) > OPPOSITE_HAND_RATIO * stat(mine) for stat in (np.mean, np.max)):
+        return other
+    return preferred
 
 
 def detect_swing(

@@ -2,7 +2,13 @@ import numpy as np
 import pytest
 
 from analysis import landmarks as L
-from analysis.swing_detector import detect_hitting_hand, detect_swing, torso_length, wrist_speed
+from analysis.swing_detector import (
+    choose_hitting_hand,
+    detect_hitting_hand,
+    detect_swing,
+    torso_length,
+    wrist_speed,
+)
 
 
 def make_swing(pose, wrist=L.RIGHT_WRIST):
@@ -59,3 +65,15 @@ def test_detect_hitting_hand(pose):
 def test_too_short(pose):
     with pytest.raises(ValueError):
         detect_swing(np.stack([pose, pose]), fps=30)
+
+
+def test_choose_hitting_hand_trusts_profile_unless_clearly_wrong(pose):
+    right = make_swing(pose, L.RIGHT_WRIST)
+    assert choose_hitting_hand(right, 30, "right") == "right"
+    assert choose_hitting_hand(right, 30, "left") == "right"  # 오른손만 움직임 → 반전된 영상
+
+    # 왼손이 살짝 더 움직여도(1.2배) 프로필에 적힌 오른손을 믿는다
+    both = right.copy()
+    both[:, L.LEFT_WRIST, 0] = 290 + (right[:, L.RIGHT_WRIST, 0] - 300) * 1.2
+    assert detect_hitting_hand(both, 30) == "left"
+    assert choose_hitting_hand(both, 30, "right") == "right"

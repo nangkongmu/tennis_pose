@@ -88,3 +88,13 @@ def test_curve_feedback_is_silent_within_pro_own_variation():
     assert [f.metric_code for f in make_feedback(score, "advanced", [diff])] == ["all"]
     diff.normal_diff = 10.0
     assert [f.metric_code for f in make_feedback(score, "advanced", [diff])] == ["curve_elbow_angle"]
+
+
+def test_no_full_praise_when_some_metrics_are_missing():
+    """못 잰 지표가 있으면 '모든 지표가 범위 안'이라고 하지 않는다."""
+    ok = m("elbow_angle_impact", 160, 130, 170, "ok", 0.0)
+    hidden = MetricScore("contact_point", "타점", None, 0.1, 0.4, None, 0.0, "missing", 1.0)
+    for level in ("beginner", "intermediate", "advanced"):
+        items = make_feedback(result([ok, hidden]), level)
+        assert [i.metric_code for i in items] == ["all"]
+        assert "타점 항목은 잘 보이지 않아" in items[0].message

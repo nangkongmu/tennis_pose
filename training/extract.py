@@ -7,7 +7,7 @@
   python training/extract.py --preview       # data/preview 에 스켈레톤 영상도 만들기 (느림)
 
 결과:
-  data/keypoints/{이름}.npz   관절 좌표. 이미 있으면 건너뛴다 (새 영상만 처리).
+  data/keypoints/{이름}.npz   관절 좌표. 이미 있으면 건너뛴다 (새 영상·바뀐 영상만 처리).
   data/manifest.csv           영상 목록과 라벨 (실력, 스트로크, 사람ID, 출처)
 """
 
@@ -34,7 +34,7 @@ from training.common import (  # noqa: E402
     load_excluded,
 )
 
-from analysis.pose_extractor import extract_landmarks  # noqa: E402
+from analysis.pose_extractor import extract_landmarks, is_saved_pose_fresh  # noqa: E402
 
 
 def select_videos(use_thetis: bool) -> list[VideoItem]:
@@ -90,11 +90,11 @@ def main(argv: list[str] | None = None) -> int:
     for n, it in enumerate(items, 1):
         kp = KEYPOINT_DIR / f"{it.name}.npz"
         try:
-            if kp.exists():
+            if is_saved_pose_fresh(it.video, kp):
                 skipped += 1
             else:
                 raw = extract_landmarks(it.video)
-                raw.save(kp)
+                raw.save(kp, it.video)
                 done += 1
                 print(f"[{n}/{len(items)}] {it.name}: {raw.num_frames}프레임 ({time.time() - start:.0f}초)")
             if args.preview:

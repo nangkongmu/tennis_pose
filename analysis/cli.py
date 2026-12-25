@@ -25,7 +25,7 @@ os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
 
 from analysis.landmarks import LEFT_WRIST, RIGHT_WRIST  # noqa: E402
 from analysis.metrics import angle_series, compute_metrics  # noqa: E402
-from analysis.pose_extractor import PoseSequence, extract_landmarks, preprocess  # noqa: E402
+from analysis.pose_extractor import load_or_extract, preprocess  # noqa: E402
 from analysis.renderer import render_video  # noqa: E402
 from analysis.swing_detector import detect_hitting_hand, detect_swing  # noqa: E402
 
@@ -40,13 +40,7 @@ def analyze_video(
     render: bool = True,
 ) -> dict:
     """영상 1개 분석: 관절 추출 → 보정 → 스윙 구간 → 지표 → 스켈레톤 영상."""
-    keypoint_path = keypoint_dir / f"{video.stem}.npz"
-    if keypoint_path.exists():
-        raw = PoseSequence.load(keypoint_path)  # 이미 뽑아 둔 좌표가 있으면 재사용
-    else:
-        raw = extract_landmarks(video)
-        keypoint_dir.mkdir(parents=True, exist_ok=True)
-        raw.save(keypoint_path)
+    raw = load_or_extract(video, keypoint_dir / f"{video.stem}.npz")
     if raw.num_frames < 3:
         raise ValueError("프레임을 거의 읽지 못했습니다")
 

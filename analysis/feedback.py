@@ -86,6 +86,9 @@ PRAISE = {
     "detail": "모든 지표가 목표 범위 안에 있어요. 지금 자세를 유지하면서 다음 단계에 도전해 보세요.",
 }
 
+# 지적할 것은 없지만 못 잰 지표가 있을 때 (PRAISE 대신)
+UNMEASURED = "{names} 항목은 잘 보이지 않아 재지 못했어요. 전신이 나오게 다시 찍으면 더 정확해요."
+
 # DTW 구간 비교 문장: (각도, 내 값이 큼/작음) → 상태
 CURVE_STATE = {
     ("knee_angle", True): "무릎이 더 펴져 있어요",
@@ -171,7 +174,9 @@ def make_feedback(
                 f"curve_{top.angle}", len(items) + 1, curve_message(top), abs(top.worst_phase_diff)
             ))
     if not items:
-        items.append(FeedbackItem("all", 1, PRAISE[tone_of(level)], 0.0))
+        missing = [m.name for m in score.metrics if m.direction == "missing"]
+        message = UNMEASURED.format(names="·".join(missing)) if missing else PRAISE[tone_of(level)]
+        items.append(FeedbackItem("all", 1, message, 0.0))
     return items
 
 

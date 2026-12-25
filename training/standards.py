@@ -30,7 +30,7 @@ from training.common import CURVES_PATH, FEATURES_PATH, MODELS_DIR  # noqa: E402
 from analysis.compare import medoid_index  # noqa: E402
 from analysis.features import FEATURE_NAMES  # noqa: E402
 from analysis.joints import JOINT_COLUMNS, JOINT_PREFIX  # noqa: E402
-from analysis.scoring import CORE_METRICS, LEVEL_KO  # noqa: E402
+from analysis.scoring import CORE_COLUMNS, CORE_METRICS, CORE_PREFIX, LEVEL_KO  # noqa: E402
 
 MEDOID_MAX = 80  # 기준 스윙 고를 때 비교할 최대 스윙 수 (시간 절약)
 PROVISIONAL_NOTE = (
@@ -68,12 +68,15 @@ def column_ranges(g: pd.DataFrame, columns: dict[str, str]) -> dict:
 
 
 def level_ranges(df: pd.DataFrame) -> dict:
+    # 핵심 지표는 채점할 때와 같은 방법으로 잰 값(core_ 열)으로 범위를 만든다.
+    # 이름이 같은 특징값은 실력 모델용이라 팔꿈치·타점을 다르게 잰다 (analysis/features.py SwingData)
+    metric_columns = {n: CORE_PREFIX + n if n in CORE_METRICS else n for n in FEATURE_NAMES}
     levels = {}
     for skill, g in df.groupby("skill"):
         levels[str(skill)] = {
             "sample_count": int(len(g)),
             "people": int(g["person"].nunique()),
-            "metrics": column_ranges(g, {n: n for n in FEATURE_NAMES}),
+            "metrics": column_ranges(g, metric_columns),
             "joints": column_ranges(g, {c.removeprefix(JOINT_PREFIX): c for c in JOINT_COLUMNS}),
         }
     order = list(LEVEL_KO)  # beginner, intermediate, advanced, pro 순서로
@@ -123,6 +126,9 @@ def main(argv: list[str] | None = None) -> int:
         print("data/features.csv 가 없습니다. 먼저 training/features.py 를 실행하세요.")
         return 1
     df_all = pd.read_csv(FEATURES_PATH)
+    if not set(CORE_COLUMNS) <= set(df_all.columns):
+        print("data/features.csv 가 예전 방식입니다. training/features.py 를 다시 실행하세요.")
+        return 1
     df, provisional = choose_rows(df_all, args.include_thetis)
 
     standards = {

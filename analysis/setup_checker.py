@@ -189,7 +189,8 @@ def check_image_bytes(data: bytes, max_side: int = 640) -> dict:
     """JPEG/PNG 바이트를 받아 촬영 조건 결과를 돌려준다. 빠르게 하려고 긴 변을 640px로 줄인다."""
     import cv2
 
-    img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+    # 빈 파일이면 imdecode 가 cv2.error 를 내므로 먼저 거른다
+    img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR) if data else None
     if img is None:
         raise ValueError("사진을 읽을 수 없어요")
     h, w = img.shape[:2]

@@ -1,3 +1,5 @@
+from app.config import get_settings
+from app.services import rate_limit
 from tests.conftest import signup_and_login
 
 
@@ -54,3 +56,49 @@ def test_db_url_uses_psycopg_driver():
 def test_too_long_korean_password_is_rejected_nicely(client):
     r = client.post("/api/v1/auth/signup", json={"email": "long@test.com", "password": "가" * 30})
     assert r.status_code == 422  # 전에는 서버 오류(500)
+
+
+def _login(client, email, password):
+    return client.post("/api/v1/auth/login", json={"email": email, "password": password})
+
+
+def test_login_blocked_after_ten_failures(client):
+    signup_and_login(client)
+    signup_and_login(client, "b@test.com")
+    for _ in range(10):
+        assert _login(client, "A@test.com", "wrongpass1").status_code == 401
+    r = _login(client, "a@test.com", "password123")  # 막힌 동안은 맞는 비밀번호도 안 된다
+    assert r.status_code == 429 and "15분" in r.json()["detail"]
+    assert int(r.headers["Retry-After"]) > 0
+    r = client.post("/api/v1/auth/token", data={"username": "a@test.com", "password": "password123"})
+    assert r.status_code == 429
+    assert _login(client, "b@test.com", "password123").status_code == 200  # 다른 사람은 괜찮다
+
+
+def test_successful_login_resets_failures(client):
+    signup_and_login(client)
+    for _ in range(3):
+        for _ in range(9):
+            _login(client, "a@test.com", "wrongpass1")
+        assert _login(client, "a@test.com", "password123").status_code == 200
+
+
+def test_signup_limit_per_address(client):
+    codes = [client.post("/api/v1/auth/signup", json={"email": f"u{i}@test.com", "password": "short"}).status_code
+             for i in range(3)]
+    assert codes == [422] * 3  # 형식이 틀린 가입은 세지 않는다
+    object.__setattr__(get_settings(), "signups_per_ip", 2)
+    codes = [client.post("/api/v1/auth/signup", json={"email": f"u{i}@test.com", "password": "password123"}).status_code
+             for i in range(3)]
+    assert codes == [201, 201, 429]
+
+
+def test_login_works_when_redis_is_down():
+    class Down:
+        def hit(self, *_):
+            raise ConnectionError
+
+        reset = hit
+
+    rate_limit.check(Down(), "login-email", "a@test.com", 1, 60)
+    rate_limit.clear(Down(), "login-email", "a@test.com")

@@ -5,15 +5,16 @@ from __future__ import annotations
 import logging
 import tempfile
 import traceback
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from celery.signals import worker_ready
 from sqlalchemy import select
 
 from analysis.errors import AnalysisError
+from app.config import get_settings
 from app.db import get_sessionmaker
-from app.models import Analysis, AnalysisMetric, Feedback
+from app.models import Analysis, AnalysisMetric, Feedback, Video
 from app.services import analysis_runner
 from app.services.queue import enqueue_analysis
 from app.services.references import active_reference, sync_reference_data
@@ -107,6 +108,31 @@ def analyze_video_task(analysis_id: int) -> str:
     return process_analysis(analysis_id)
 
 
+def cleanup_unregistered(storage: Storage | None = None, now: datetime | None = None) -> list[str]:
+    """올리기만 하고 등록(POST /videos)하지 않은 지 오래된 영상을 지운다. 지운 경로들을 돌려준다."""
+    storage = storage or get_storage()
+    cutoff = (now or datetime.now(timezone.utc)) - timedelta(hours=get_settings().unregistered_keep_hours)
+    old = [key for key, uploaded in storage.list_files("videos/") if uploaded < cutoff]
+    if not old:
+        return []
+    with get_sessionmaker()() as db:
+        registered = set(db.scalars(select(Video.storage_path)))
+    if not registered:  # DB 가 비었으면 DB 를 잃어버린 것일 수 있다. 영상까지 지우지 않는다
+        log.warning("DB 에 영상이 하나도 없어서 저장소 정리를 건너뜀 (파일 %d개)", len(old))
+        return []
+    removed = [key for key in old if key not in registered]
+    for key in removed:
+        storage.delete(key)
+    if removed:
+        log.info("등록되지 않은 영상 %d개를 지움", len(removed))
+    return removed
+
+
+@celery_app.task(name="cleanup_uploads")
+def cleanup_uploads_task() -> int:
+    return len(cleanup_unregistered())
+
+
 def requeue_unfinished() -> list[int]:
     """끝나지 않은 분석을 다시 큐에 넣는다. 서버를 껐다 켜면 큐(Redis)가 비어 '대기 중'에 멈추기 때문."""
     with get_sessionmaker()() as db:
@@ -124,3 +150,7 @@ def _on_worker_ready(**_) -> None:
             log.warning("끝나지 않은 분석을 다시 시작: %s", ids)
     except Exception:  # 처음 켤 때는 DB 테이블이 아직 없을 수 있다
         log.exception("끝나지 않은 분석을 확인하지 못함")
+    try:  # 서버를 1시간 안에 껐다 켜도 정리가 되도록 켤 때도 한 번
+        cleanup_uploads_task.delay()
+    except Exception:
+        log.exception("저장소 정리를 시작하지 못함")

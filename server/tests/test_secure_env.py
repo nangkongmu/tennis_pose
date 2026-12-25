@@ -31,7 +31,7 @@ def test_replaces_example_values_and_keeps_the_rest(folder):
     text = (folder / ".env").read_bytes().decode("utf-8")
     assert changed == list(secure_env.SECRET_KEYS)
     values = [secure_env.read_value(text, k) for k in secure_env.SECRET_KEYS]
-    assert len(set(values)) == 3 and all(len(v) == 64 for v in values)
+    assert len(set(values)) == 4 and all(len(v) == 64 for v in values)
     assert f":{values[0]}@localhost" in secure_env.read_value(text, "DATABASE_URL")
     assert secure_env.read_value(text, "S3_BUCKET") == "mine"
     assert text.count("\n") == text.count("\r\n") == old.count("\r\n")
@@ -55,3 +55,16 @@ def test_db_failure_keeps_env(folder):
         secure_env.secure(folder, fail)
     assert (folder / ".env").read_bytes() == EXAMPLE.encode("utf-8")
     assert not (folder / ".env.new").exists()
+
+
+def test_old_env_moves_to_separate_storage_account(folder):
+    # 서버가 저장소 관리자 계정을 쓰던 때의 .env (비밀번호는 이미 바꿈, MINIO_ROOT_* 는 없음)
+    (folder / ".env").write_bytes(b"POSTGRES_PASSWORD=aaa\r\nS3_ACCESS_KEY=minioadmin\r\nS3_SECRET_KEY=bbb\r\nJWT_SECRET=ccc\r\n")
+
+    changed = secure_env.secure(folder, lambda _: pytest.fail("DB 비밀번호는 그대로여야 한다"))
+
+    text = (folder / ".env").read_text(encoding="utf-8")
+    assert changed == ["MINIO_ROOT_PASSWORD", "S3_ACCESS_KEY"]
+    assert secure_env.read_value(text, "S3_ACCESS_KEY") == "tennis-app"
+    assert secure_env.read_value(text, "S3_SECRET_KEY") == "bbb"
+    assert len(secure_env.read_value(text, "MINIO_ROOT_PASSWORD")) == 64

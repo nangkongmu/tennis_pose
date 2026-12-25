@@ -1,7 +1,7 @@
 """영상 업로드·등록·삭제와 분석 요청.
 
 앱 흐름 (기획서 8장):
-  1. POST /videos/upload-url  → 임시 업로드 URL 받기
+  1. POST /videos/upload-url  → 영상 크기를 알리고 임시 업로드 URL 받기 (너무 크면 여기서 거절)
   2. 그 URL 로 영상을 PUT (서버를 거치지 않고 MinIO/S3 로 바로)
   3. POST /videos             → 업로드 완료 등록
   4. POST /videos/{id}/analyses → 분석 요청 (큐에 들어감)
@@ -83,7 +83,11 @@ def start_analysis(db: DbDep, video: Video) -> Analysis:
 @router.post("/upload-url", response_model=UploadUrlOut)
 def upload_url(body: UploadUrlIn, user: UserDep, storage: StorageDep) -> UploadUrlOut:
     key = new_video_key(user.id, body.filename)
-    url = storage.presigned_put_url(key, body.content_type, PRESIGN_SECONDS)
+    limit_mb = get_settings().max_upload_mb
+    if body.size > limit_mb * 1024 * 1024:  # 올리기 전에 거절
+        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, f"영상은 {limit_mb}MB 까지 올릴 수 있어요")
+    # 크기도 같이 서명해서, 말한 크기와 다른 파일은 저장소가 받지 않는다
+    url = storage.presigned_put_url(key, body.content_type, body.size, PRESIGN_SECONDS)
     return UploadUrlOut(upload_url=url, storage_path=key, headers={"Content-Type": body.content_type},
                         expires_in=PRESIGN_SECONDS)
 

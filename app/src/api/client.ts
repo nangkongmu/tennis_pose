@@ -171,16 +171,17 @@ export class Api {
   ): Promise<AnalysisOut> {
     const ext = videoExt(fileName);
     const contentType = ext === 'mov' ? 'video/quicktime' : 'video/mp4';
+    const file = new File(fileUri);
     onStep('업로드 주소 받는 중');
     const up = await this.request<UploadUrlOut>('/videos/upload-url', {
       method: 'POST',
-      body: { filename: `swing.${ext}`, content_type: contentType },
+      body: { filename: `swing.${ext}`, content_type: contentType, size: file.size },
     });
 
     onStep('영상 올리는 중', 0);
     let result;
     try {
-      result = await new File(fileUri).upload(up.upload_url, {
+      result = await file.upload(up.upload_url, {
         httpMethod: 'PUT',
         headers: up.headers,
         onProgress: ({ bytesSent, totalBytes }) =>

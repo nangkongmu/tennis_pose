@@ -5,6 +5,8 @@ DB에는 버킷 안 경로(key)만 저장한다. 예: videos/1/3f2a....mp4
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import BinaryIO, Protocol
@@ -20,7 +22,8 @@ class Storage(Protocol):
     def size(self, key: str) -> int | None: ...
     def delete(self, key: str) -> None: ...
     def presigned_get_url(self, key: str, expires: int = 3600) -> str: ...
-    def presigned_put_url(self, key: str, content_type: str, expires: int = 900) -> str: ...
+    def presigned_put_url(self, key: str, content_type: str, size: int, expires: int = 900) -> str: ...
+    def list_files(self, prefix: str) -> Iterator[tuple[str, datetime]]: ...
 
 
 class S3Storage:
@@ -76,10 +79,17 @@ class S3Storage:
             "get_object", Params={"Bucket": self.bucket, "Key": key}, ExpiresIn=expires
         )
 
-    def presigned_put_url(self, key, content_type, expires=900):
+    def list_files(self, prefix):
+        """prefix 로 시작하는 파일들의 (경로, 올린 시각)."""
+        for page in self.client.get_paginator("list_objects_v2").paginate(Bucket=self.bucket, Prefix=prefix):
+            for obj in page.get("Contents", []):
+                yield obj["Key"], obj["LastModified"]
+
+    def presigned_put_url(self, key, content_type, size, expires=900):
+        """이 형식·이 크기(바이트)의 파일만 올릴 수 있는 주소."""
         return self.public_client.generate_presigned_url(
             "put_object",
-            Params={"Bucket": self.bucket, "Key": key, "ContentType": content_type},
+            Params={"Bucket": self.bucket, "Key": key, "ContentType": content_type, "ContentLength": size},
             ExpiresIn=expires,
         )
 

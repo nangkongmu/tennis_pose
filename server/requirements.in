@@ -1,0 +1,23 @@
+# 서버·워커가 직접 쓰는 패키지 목록 (분석 엔진 포함, 학습 전용 패키지는 뺌)
+# 도커와 CI 는 버전이 고정된 requirements.txt 로 설치한다. 여기를 고치거나 버전을 올릴 때는:
+#   pip install uv
+#   uv pip compile server/requirements.in -o server/requirements.txt --python-version 3.12 --python-platform linux --upgrade
+fastapi
+uvicorn[standard]
+python-multipart
+pydantic[email]
+sqlalchemy>=2.0
+alembic
+psycopg[binary]
+celery[redis]
+boto3
+pyjwt
+bcrypt
+# 분석 엔진 (analysis/)
+mediapipe
+opencv-python-headless
+numpy
+pandas
+scikit-learn
+lightgbm
+joblib

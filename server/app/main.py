@@ -10,6 +10,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.body_limit import BodyLimitMiddleware
 from app.db import get_sessionmaker
 from app.routers import analyses, auth, references, setup_check, users, videos
 from app.services.references import sync_reference_data
@@ -34,6 +35,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="테니스 자세 코칭 API", version="0.1.0", lifespan=lifespan)
+app.add_middleware(BodyLimitMiddleware)
 
 API_PREFIX = "/api/v1"
 for r in (auth.router, users.router, videos.router, analyses.router, references.router,

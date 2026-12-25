@@ -65,6 +65,7 @@ class UserUpdate(BaseModel):
 class UploadUrlIn(BaseModel):
     filename: str = "swing.mp4"
     content_type: str = "video/mp4"
+    size: int = Field(ge=1, description="영상 크기(바이트). 이 크기로만 올릴 수 있다")
 
 
 class UploadUrlOut(BaseModel):

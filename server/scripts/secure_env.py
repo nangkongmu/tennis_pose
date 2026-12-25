@@ -4,13 +4,15 @@
   python server/scripts/secure_env.py
   docker compose up -d
 
-.env.example 과 값이 같은 비밀번호만 바꾼다. 이미 바꾼 값은 건드리지 않으니 여러 번 실행해도 된다.
+.env.example 과 값이 같거나 비어 있는 비밀번호만 바꾼다. 서버가 저장소 관리자 계정을 쓰던
+예전 .env 는 앱 전용 계정을 쓰게 고친다. 이미 바꾼 값은 건드리지 않으니 여러 번 실행해도 된다.
 DB 비밀번호는 .env 만 고치면 이미 만들어진 DB 와 어긋나므로, DB 안의 비밀번호도 같이 바꾼다.
 새 값은 화면에 찍지 않는다.
 """
 
 from __future__ import annotations
 
+import os
 import re
 import secrets
 import subprocess
@@ -19,7 +21,8 @@ from collections.abc import Callable
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SECRET_KEYS = ("POSTGRES_PASSWORD", "S3_SECRET_KEY", "JWT_SECRET")
+SECRET_KEYS = ("POSTGRES_PASSWORD", "S3_SECRET_KEY", "JWT_SECRET", "MINIO_ROOT_PASSWORD")
+OLD_ACCESS_KEY = "minioadmin"  # 예전 .env 는 서버도 저장소 관리자 계정을 썼다
 
 
 def read_value(text: str, key: str) -> str | None:
@@ -52,6 +55,9 @@ def replace_secrets(env: str, example: str) -> tuple[str, list[str]]:
                 env = set_value(env, "DATABASE_URL", url.replace(f":{old}@", f":{new}@"))
         env = set_value(env, key, new)
         changed.append(key)
+    if read_value(env, "S3_ACCESS_KEY") == OLD_ACCESS_KEY:
+        env = set_value(env, "S3_ACCESS_KEY", read_value(example, "S3_ACCESS_KEY"))
+        changed.append("S3_ACCESS_KEY")
     return env, changed
 
 
@@ -59,11 +65,13 @@ def change_db_password(env: str) -> None:
     """실행 중인 DB 의 비밀번호를 env 에 적힌 값으로 바꾼다. (DB 가 꺼져 있으면 켠다)"""
     user = read_value(env, "POSTGRES_USER") or "tennis"
     db = read_value(env, "POSTGRES_DB") or "tennis_pose"
-    subprocess.run(["docker", "compose", "up", "-d", "--wait", "db"], cwd=ROOT, check=True)
+    # docker-compose.yml 은 이 값이 없으면 멈추는데, 예전 .env 에는 아직 없을 수 있다
+    environ = {**os.environ, "MINIO_ROOT_PASSWORD": read_value(env, "MINIO_ROOT_PASSWORD") or ""}
+    subprocess.run(["docker", "compose", "up", "-d", "--wait", "db"], cwd=ROOT, env=environ, check=True)
     # 비밀번호가 명령줄에 보이지 않게 표준 입력으로 넘긴다
     sql = f"ALTER USER \"{user}\" PASSWORD '{read_value(env, 'POSTGRES_PASSWORD')}';"
     subprocess.run(["docker", "compose", "exec", "-T", "db", "psql", "-q", "-v", "ON_ERROR_STOP=1", "-U", user, "-d", db],
-                   cwd=ROOT, input=sql.encode(), check=True)
+                   cwd=ROOT, env=environ, input=sql.encode(), check=True)
 
 
 def secure(root: Path, change_db: Callable[[str], None]) -> list[str]:
@@ -98,7 +106,9 @@ def main() -> int:
         print("예시 비밀번호가 없어요. 바꿀 것이 없습니다.")
         return 0
     print(f"새 값으로 바꿈: {', '.join(changed)}")
-    print("이제 docker compose up -d 를 실행하고, 앱에서 다시 로그인하세요.")
+    print("이제 docker compose up -d 를 실행하세요.")
+    if "JWT_SECRET" in changed:
+        print("로그인이 풀리니 앱에서 다시 로그인하세요.")
     return 0
 
 

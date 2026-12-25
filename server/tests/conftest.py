@@ -8,6 +8,7 @@ from __future__ import annotations
 import io
 import os
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -28,6 +29,7 @@ class MemoryStorage:
 
     def __init__(self) -> None:
         self.files: dict[str, bytes] = {}
+        self.uploaded: dict[str, datetime] = {}  # 안 적힌 파일은 방금 올린 것으로 본다
 
     def ensure_bucket(self) -> None:
         pass
@@ -50,8 +52,26 @@ class MemoryStorage:
     def presigned_get_url(self, key, expires=3600):
         return f"http://storage.test/{key}?get"
 
-    def presigned_put_url(self, key, content_type, expires=900):
+    def list_files(self, prefix):
+        now = datetime.now(timezone.utc)
+        return [(k, self.uploaded.get(k, now)) for k in self.files if k.startswith(prefix)]
+
+    def presigned_put_url(self, key, content_type, size, expires=900):
         return f"http://storage.test/{key}?put"
+
+
+class MemoryCounter:
+    """Redis 대신 메모리에 횟수를 센다."""
+
+    def __init__(self) -> None:
+        self.counts: dict[str, int] = {}
+
+    def hit(self, key, window):
+        self.counts[key] = self.counts.get(key, 0) + 1
+        return self.counts[key], window
+
+    def reset(self, key):
+        self.counts.pop(key, None)
 
 
 def fake_runner(video_path, work_dir, skill_level=None, hand="auto", render=True):
@@ -98,7 +118,7 @@ def client(tmp_path, monkeypatch, storage):
 
     from app import config, db, main  # 패치 전에 import (Depends 가 원래 함수를 잡도록)
     from app.models import Base
-    from app.services import analysis_runner, storage as storage_mod
+    from app.services import analysis_runner, rate_limit, storage as storage_mod
     from app.workers import tasks
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'test.db'}")
@@ -114,6 +134,8 @@ def client(tmp_path, monkeypatch, storage):
 
     monkeypatch.setattr(main, "get_storage", lambda: storage)
     main.app.dependency_overrides[original_get_storage] = lambda: storage
+    counter = MemoryCounter()
+    main.app.dependency_overrides[rate_limit.get_counter] = lambda: counter
     with TestClient(main.app) as c:
         yield c
     main.app.dependency_overrides.clear()

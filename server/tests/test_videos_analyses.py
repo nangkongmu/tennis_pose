@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta, timezone
+
 from tests.conftest import signup_and_login, video_file
 
 
@@ -35,7 +37,7 @@ def test_beginner_gets_at_most_two_feedbacks(client, storage):
 
 
 def test_presigned_flow(client, auth, storage):
-    r = client.post("/api/v1/videos/upload-url", headers=auth, json={"filename": "my swing.MOV"})
+    r = client.post("/api/v1/videos/upload-url", headers=auth, json={"filename": "my swing.MOV", "size": 10})
     assert r.status_code == 200
     path = r.json()["storage_path"]
     assert path.startswith("videos/") and path.endswith(".mov")
@@ -57,7 +59,7 @@ def test_presigned_flow(client, auth, storage):
 
 
 def test_bad_extension_and_foreign_path(client, auth):
-    r = client.post("/api/v1/videos/upload-url", headers=auth, json={"filename": "virus.exe"})
+    r = client.post("/api/v1/videos/upload-url", headers=auth, json={"filename": "virus.exe", "size": 10})
     assert r.status_code == 400
     r = client.post("/api/v1/videos", headers=auth, json={"storage_path": "videos/999/x.mp4"})
     assert r.status_code == 400
@@ -127,7 +129,7 @@ def test_internal_error_is_not_shown_to_user(client, auth):
 def test_too_big_video_is_rejected_and_removed(client, auth, storage, monkeypatch):
     from app.config import get_settings
 
-    path = client.post("/api/v1/videos/upload-url", headers=auth, json={}).json()["storage_path"]
+    path = client.post("/api/v1/videos/upload-url", headers=auth, json={"size": 10}).json()["storage_path"]
     storage.files[path] = b"x" * (1024 * 1024 + 1)
     object.__setattr__(get_settings(), "max_upload_mb", 1)
     r = client.post("/api/v1/videos", headers=auth, json={"storage_path": path})
@@ -138,7 +140,7 @@ def test_too_big_video_is_rejected_and_removed(client, auth, storage, monkeypatc
 def test_queue_down_marks_failed_and_can_retry(client, auth, storage, monkeypatch):
     from app.routers import videos
 
-    path = client.post("/api/v1/videos/upload-url", headers=auth, json={}).json()["storage_path"]
+    path = client.post("/api/v1/videos/upload-url", headers=auth, json={"size": 10}).json()["storage_path"]
     storage.files[path] = b"fake video"
     vid = client.post("/api/v1/videos", headers=auth, json={"storage_path": path}).json()["id"]
 
@@ -201,3 +203,39 @@ def test_profile_hand_is_used(client, storage, monkeypatch):
     headers = signup_and_login(client, "left@test.com", dominant_hand="left")
     client.post("/api/v1/videos/upload", headers=headers, files=video_file())
     assert seen == ["left"]
+
+
+def test_too_big_video_is_rejected_before_upload(client, auth):
+    limit = 200 * 1024 * 1024
+    url = "/api/v1/videos/upload-url"
+    assert client.post(url, headers=auth, json={"size": limit}).status_code == 200
+    assert client.post(url, headers=auth, json={"size": limit + 1}).status_code == 413
+    assert client.post(url, headers=auth, json={"size": 0}).status_code == 422
+    assert client.post(url, headers=auth, json={}).status_code == 422
+
+
+def test_direct_upload_checks_size_before_reading(client, auth):
+    url = "/api/v1/videos/upload"
+    r = client.post(url, headers={**auth, "Content-Length": str(300 * 1024 * 1024)}, content=b"")
+    assert r.status_code == 413
+    r = client.post(url, headers=auth, content=iter([b"x"]))  # 크기를 안 알리는 방식
+    assert r.status_code == 411
+
+
+def test_cleanup_removes_only_old_unregistered(client, auth, storage):
+    from app.workers.tasks import cleanup_unregistered
+
+    old = datetime.now(timezone.utc) - timedelta(hours=25)
+    storage.files["videos/1/lost.mp4"] = b"x"
+    storage.uploaded["videos/1/lost.mp4"] = old
+    # DB 에 영상이 하나도 없으면 (DB 를 잃어버렸을 수 있으니) 아무것도 지우지 않는다
+    assert cleanup_unregistered(storage) == []
+
+    client.post("/api/v1/videos/upload", headers=auth, files=video_file())
+    registered = next(k for k in storage.files if k.startswith("videos/") and "lost" not in k)
+    result = next(k for k in storage.files if k.startswith("results/"))
+    storage.uploaded[registered] = storage.uploaded[result] = old
+    storage.files["videos/1/uploading.mp4"] = b"x"  # 방금 올린 것
+
+    assert cleanup_unregistered(storage) == ["videos/1/lost.mp4"]
+    assert {registered, result, "videos/1/uploading.mp4"} <= set(storage.files)

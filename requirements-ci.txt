@@ -1,0 +1,4 @@
+# 자동 테스트(CI)에서 server/requirements.txt 와 함께 설치하는 패키지
+pytest==9.2.0
+httpx==0.29.0
+shap==0.54.1

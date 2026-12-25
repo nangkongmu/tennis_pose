@@ -17,4 +17,6 @@ celery_app.conf.update(
     task_track_started=True,
     result_expires=3600,
     timezone="Asia/Seoul",
+    # 워커를 -B 로 켜면 1시간마다 실행 (worker 를 여러 개 띄우면 -B 는 하나만)
+    beat_schedule={"cleanup-uploads": {"task": "cleanup_uploads", "schedule": 3600.0}},
 )

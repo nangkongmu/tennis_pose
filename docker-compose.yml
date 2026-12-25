@@ -1,6 +1,6 @@
 # 서버 전체 실행: docker compose up -d --build
 #   API 문서   http://localhost:8000/docs
-#   MinIO 화면 http://localhost:9001  (아이디 S3_ACCESS_KEY / 비밀번호 S3_SECRET_KEY)
+#   MinIO 화면 http://localhost:9001  (아이디 MINIO_ROOT_USER / 비밀번호 MINIO_ROOT_PASSWORD)
 # 값은 .env 에서 읽는다 (python server/scripts/secure_env.py 가 만들어 준다).
 # 이 PC 에서만 접속된다. USB 로 연결한 폰은 adb reverse 로 접속하므로 그대로 된다.
 
@@ -10,7 +10,8 @@ x-server-env: &server-env
   S3_ENDPOINT_URL: http://minio:9000
   # 폰·브라우저가 영상 URL 에 접속할 주소. 폰에서 쓰려면 http://PC의IP:9000 으로 바꾸기
   S3_PUBLIC_ENDPOINT_URL: ${S3_PUBLIC_ENDPOINT_URL:-http://localhost:9000}
-  S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
+  # 버킷 하나만 읽고 쓸 수 있는 앱 전용 계정 (minio-init 이 만든다). 관리자 계정은 서버에 주지 않는다
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY:-tennis-app}
   S3_SECRET_KEY: ${S3_SECRET_KEY:-change_me}
   S3_BUCKET: ${S3_BUCKET:-tennis-videos}
   JWT_SECRET: ${JWT_SECRET:-change_me_to_a_long_random_string}
@@ -42,10 +43,47 @@ services:
     image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-minioadmin}
-      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-change_me}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?먼저 python server/scripts/secure_env.py 를 실행하세요}
     ports: ["${BIND_ADDRESS:-127.0.0.1}:9000:9000", "127.0.0.1:9001:9001"]  # 기본은 이 PC 에서만 접속
     volumes: [miniodata:/data]
+
+  minio-init:
+    # 버킷과 앱 전용 계정을 만들고 끝난다 (Exited (0) 이 정상). 켤 때마다 다시 돌아도 괜찮다.
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?먼저 python server/scripts/secure_env.py 를 실행하세요}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-tennis-app}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-change_me}
+      S3_BUCKET: ${S3_BUCKET:-tennis-videos}
+    depends_on:
+      minio: { condition: service_started }
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        if [ "$$S3_ACCESS_KEY" = "$$MINIO_ROOT_USER" ]; then
+          echo "S3_ACCESS_KEY 가 관리자 계정과 같아요. python server/scripts/secure_env.py 를 실행하세요"; exit 1
+        fi
+        n=0
+        until mc alias set root http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" >/tmp/log 2>&1; do
+          n=$$((n+1)); if [ $$n -ge 60 ]; then cat /tmp/log; exit 1; fi; sleep 1
+        done
+        mc mb --ignore-existing "root/$$S3_BUCKET"
+        cat > /tmp/policy.json <<EOF
+        {"Version": "2012-10-17", "Statement": [
+          {"Effect": "Allow", "Action": ["s3:ListBucket", "s3:GetBucketLocation"],
+           "Resource": ["arn:aws:s3:::$$S3_BUCKET"]},
+          {"Effect": "Allow", "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:AbortMultipartUpload"],
+           "Resource": ["arn:aws:s3:::$$S3_BUCKET/*"]}]}
+        EOF
+        mc admin policy create root tennis-app /tmp/policy.json
+        mc admin user add root "$$S3_ACCESS_KEY" "$$S3_SECRET_KEY"
+        # 이미 연결돼 있으면 오류가 나므로 넘어가고, 아래에서 앱 계정으로 직접 확인한다
+        mc admin policy attach root tennis-app --user "$$S3_ACCESS_KEY" || true
+        mc alias set app http://minio:9000 "$$S3_ACCESS_KEY" "$$S3_SECRET_KEY" >/dev/null
+        mc ls "app/$$S3_BUCKET" >/dev/null
+        echo "저장소 준비 끝"
 
   api:
     build: { context: ., dockerfile: server/Dockerfile }
@@ -57,13 +95,14 @@ services:
     depends_on:
       db: { condition: service_healthy }
       redis: { condition: service_healthy }
-      minio: { condition: service_started }
+      minio-init: { condition: service_completed_successfully }
 
   worker:
     build: { context: ., dockerfile: server/Dockerfile }
     image: tennis-pose-server
     # 분석은 무거워서 한 번에 하나씩
-    command: celery -A app.workers.celery_app worker --loglevel=info --concurrency=1
+    # -B: 정해진 시간마다 하는 일(등록 안 된 영상 정리)도 이 워커가 맡는다
+    command: celery -A app.workers.celery_app worker --loglevel=info --concurrency=1 -B -s /tmp/celerybeat-schedule
     environment: *server-env
     depends_on:
       api: { condition: service_started }

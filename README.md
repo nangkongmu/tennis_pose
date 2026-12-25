@@ -106,10 +106,10 @@ Docker Desktop 을 켠 뒤, 저장소 폴더에서:
 ```powershell
 python server/scripts/secure_env.py   # 처음 한 번만: .env 를 만들고 비밀번호를 무작위 값으로 바꿈
 docker compose up -d --build    # DB·Redis·MinIO·API·분석 워커 5개가 켜짐 (처음엔 5~10분)
-docker compose ps               # 모두 Up 인지 확인
+docker compose ps               # 5개가 모두 Up 인지 확인 (minio-init 은 저장소 준비만 하고 끝나는 것이 정상)
 ```
 - API 문서: http://localhost:8000/docs  (여기서 바로 눌러서 시험 가능)
-- MinIO 화면: http://localhost:9001  (아이디 `.env`의 S3_ACCESS_KEY, 비밀번호 S3_SECRET_KEY)
+- MinIO 화면: http://localhost:9001  (아이디 `.env`의 MINIO_ROOT_USER, 비밀번호 MINIO_ROOT_PASSWORD)
 - 끄기: `docker compose down`  (데이터는 남음) / 데이터까지 지우기: `docker compose down -v`
 - 워커 로그 보기: `docker compose logs -f worker`
 
@@ -123,11 +123,16 @@ python server/scripts/try_upload.py data/thetis/forehand_flat/p1_foreflat_s1.avi
 
 ### API 흐름 (앱이 쓸 순서, 모두 `/api/v1` 아래)
 1. `POST /auth/signup` → `POST /auth/login` 으로 토큰 받기
-2. `POST /videos/upload-url` → 받은 주소로 영상 PUT (MinIO 로 바로)
+2. `POST /videos/upload-url` 에 영상 크기(`size`, 바이트)를 알리고 → 받은 주소로 영상 PUT (MinIO 로 바로)
 3. `POST /videos` 업로드 완료 등록 → `POST /videos/{id}/analyses` 분석 요청
 4. `GET /analyses/{id}` 를 몇 초마다 확인 (`queued` → `processing` → `done`/`failed`)
 - 시험용 지름길: `POST /videos/upload` 에 파일을 바로 올리면 2~3을 한 번에 함
 - 그 밖에: `GET /analyses?page=1` 이력, `GET /analyses/stats` 추이, `DELETE /videos/{id}`, `GET /references`
+
+막아 둔 것 (한도는 `server/app/config.py`)
+- 로그인: 한 이메일로 15분에 10번 틀리면 잠시 막힘. 가입: 한 주소에서 1시간에 20번까지
+- 영상 200MB 초과는 올리기 전에 거절. 올리기만 하고 등록하지 않은 영상은 24시간 뒤 자동 삭제
+- 서버는 영상 버킷만 쓸 수 있는 전용 계정으로 저장소에 접속 (관리자 계정은 MinIO 화면용)
 
 피드백은 규칙 문장만 씁니다 (Claude API 안 씀, `source` 는 항상 `rule`).
 서버는 이 PC 에서만 접속됩니다. USB 로 연결한 폰은 `adb reverse` 로 접속하니 그대로 쓰면 됩니다.

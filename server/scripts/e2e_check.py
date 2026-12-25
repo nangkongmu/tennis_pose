@@ -154,7 +154,8 @@ def main() -> int:
     print("5. 영상 올리기 (앱과 같은 4단계)")
     ext = video.suffix.lower().lstrip(".") or "mp4"
     ctype = "video/quicktime" if ext == "mov" else "video/mp4"
-    code, up = http.call("POST", "/videos/upload-url", {"filename": f"swing.{ext}", "content_type": ctype})
+    code, up = http.call("POST", "/videos/upload-url", {"filename": f"swing.{ext}", "content_type": ctype,
+                                                          "size": video.stat().st_size})
     if not r.check("업로드 주소 받기", code == 200 and "upload_url" in up, f"{code}"):
         return 1
     code, raw, _ = http.raw("PUT", up["upload_url"], video.read_bytes(), up.get("headers") or {"Content-Type": ctype})

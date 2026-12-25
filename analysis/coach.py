@@ -27,7 +27,7 @@ from analysis.errors import AnalysisError  # noqa: E402
 from analysis.features import FEATURE_KO, SwingData, swing_features  # noqa: E402
 from analysis.feedback import make_feedback  # noqa: E402
 from analysis.joints import PHASE_KO, STATUS_KO, compare_joints  # noqa: E402
-from analysis.pose_extractor import PoseSequence, extract_landmarks  # noqa: E402
+from analysis.pose_extractor import PoseSequence, load_or_extract  # noqa: E402
 from analysis.scoring import LEVEL_KO, LEVELS, STANDARDS_VERSION, load_standards, score_swing  # noqa: E402
 from analysis.skill_model import SKILL_VERSION, load_skill_model, predict_skill  # noqa: E402
 from analysis.swing_detector import MIN_SWING_SPEED  # noqa: E402
@@ -36,13 +36,7 @@ MODELS = Path(__file__).resolve().parent.parent / "models"
 
 
 def load_pose(video: Path, keypoint_dir: Path) -> PoseSequence:
-    path = keypoint_dir / f"{video.stem}.npz"
-    if path.exists():
-        return PoseSequence.load(path)
-    raw = extract_landmarks(video)
-    keypoint_dir.mkdir(parents=True, exist_ok=True)
-    raw.save(path)
-    return raw
+    return load_or_extract(video, keypoint_dir / f"{video.stem}.npz")
 
 
 def coach(

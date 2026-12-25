@@ -1,10 +1,15 @@
+import os
+
 import numpy as np
 import pytest
 
 from analysis import landmarks as L
+from analysis import pose_extractor
 from analysis.pose_extractor import (
     PoseSequence,
     fill_low_confidence,
+    is_saved_pose_fresh,
+    load_or_extract,
     mirror_left_handed,
     preprocess,
     smooth,
@@ -82,3 +87,33 @@ def test_preprocess_and_save_load(pose, tmp_path):
     back = PoseSequence.load(path)
     np.testing.assert_allclose(back.landmarks, out.landmarks)
     assert (back.fps, back.width, back.height) == (30.0, 640, 480)
+
+
+def test_replaced_video_with_same_name_is_extracted_again(tmp_path, monkeypatch):
+    """같은 이름으로 다시 찍은 영상을 넣었을 때 예전 좌표를 쓰지 않는다."""
+    video, saved = tmp_path / "me_01.mp4", tmp_path / "keypoints" / "me_01.npz"
+    calls = []
+
+    def fake_extract(path):
+        calls.append(path)
+        return PoseSequence(np.zeros((len(calls), 33, 4)), 30.0, 100, 100)
+
+    monkeypatch.setattr(pose_extractor, "extract_landmarks", fake_extract)
+    video.write_bytes(b"first")
+    os.utime(video, (1000, 1000))
+    assert load_or_extract(video, saved).num_frames == 1
+    assert load_or_extract(video, saved).num_frames == 1  # 그대로면 다시 뽑지 않는다
+    video.write_bytes(b"second take")
+    os.utime(video, (1000, 1000))  # 옛날 시간 그대로 복사돼도 크기로 알아챈다
+    assert load_or_extract(video, saved).num_frames == 2
+
+
+def test_saved_pose_without_video_size_uses_time(tmp_path):
+    video, saved = tmp_path / "a.mp4", tmp_path / "a.npz"
+    video.write_bytes(b"x")
+    PoseSequence(np.zeros((1, 33, 4)), 30.0, 100, 100).save(saved)
+    os.utime(video, (1000, 1000))
+    assert is_saved_pose_fresh(video, saved)
+    later = saved.stat().st_mtime + 10
+    os.utime(video, (later, later))
+    assert not is_saved_pose_fresh(video, saved)

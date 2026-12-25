@@ -40,7 +40,7 @@ export default function JointDetail({ joints, provisional, selected, onSelect }:
       <Text style={styles.note}>
         총점에는 들어가지 않아요. 관절을 누르면 위 모범 동작에서 빨갛게 보여요.
         {provisional ? '\n※ 정면 영상으로 만든 임시 기준이라, 옆에서 찍은 영상은 다르게 나올 수 있어요.'
-          : '\n기준은 알카라스 스윙 2개로 만들어서 아직 넉넉하지 않아요. 참고로 봐 주세요.'}
+          : '\n알카라스 스윙 몇 개로 만든 기준이라 아직 넉넉하지 않아요. 참고로 봐 주세요.'}
       </Text>
     </Card>
   );

@@ -47,9 +47,11 @@ class PoseSequence:
     def num_frames(self) -> int:
         return int(self.landmarks.shape[0])
 
-    def save(self, path: str | Path) -> None:
+    def save(self, path: str | Path, video: str | Path | None = None) -> None:
+        """video 를 주면 그 파일 크기도 적어 둔다 (나중에 영상이 바뀌었는지 보려고)."""
+        extra = {} if video is None else {"video_size": Path(video).stat().st_size}
         np.savez_compressed(
-            path, landmarks=self.landmarks, fps=self.fps, width=self.width, height=self.height
+            path, landmarks=self.landmarks, fps=self.fps, width=self.width, height=self.height, **extra
         )
 
     @classmethod
@@ -113,6 +115,25 @@ def extract_landmarks(
 
     landmarks = np.stack(frames) if frames else np.zeros((0, NUM_LANDMARKS, 4))
     return PoseSequence(landmarks, float(fps), width, height)
+
+
+def is_saved_pose_fresh(video: str | Path, saved: str | Path) -> bool:
+    """저장해 둔 좌표(saved)가 지금 이 영상의 것인가. 같은 이름으로 영상을 바꿔 넣었으면 False."""
+    video, saved = Path(video), Path(saved)
+    if not saved.exists() or video.stat().st_mtime > saved.stat().st_mtime:
+        return False
+    with np.load(saved) as d:  # 크기를 적기 전에 만든 파일은 시간만 본다
+        return "video_size" not in d or int(d["video_size"]) == video.stat().st_size
+
+
+def load_or_extract(video: str | Path, saved: str | Path) -> PoseSequence:
+    """저장해 둔 좌표가 있으면 쓰고, 없거나 영상이 바뀌었으면 새로 뽑아 저장한다."""
+    if is_saved_pose_fresh(video, saved):
+        return PoseSequence.load(saved)
+    raw = extract_landmarks(video)
+    Path(saved).parent.mkdir(parents=True, exist_ok=True)
+    raw.save(saved, video)
+    return raw
 
 
 def fill_low_confidence(

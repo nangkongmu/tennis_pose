@@ -29,6 +29,8 @@ CORE_METRICS: dict[str, str] = {
     "contact_point": "타점",
     "follow_through_height": "팔로스루",
 }
+CORE_PREFIX = "core_"  # data/features.csv 에서 채점용 값(SwingData.core)의 열 이름 앞에 붙인다
+CORE_COLUMNS: list[str] = [CORE_PREFIX + c for c in CORE_METRICS]
 
 STANDARDS_VERSION = "v3"  # 채점에 쓰는 기준·모범 동작 버전
 DEFAULT_STANDARDS_PATH = (

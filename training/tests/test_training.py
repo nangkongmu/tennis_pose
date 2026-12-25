@@ -4,6 +4,7 @@ import pytest
 
 from analysis.features import FEATURE_NAMES
 from analysis.joints import JOINT_COLUMNS, JOINT_NAMES
+from analysis.scoring import CORE_COLUMNS
 from training.common import load_excluded, person_from_name, thetis_skill
 from training.standards import choose_rows, level_ranges
 
@@ -26,8 +27,8 @@ def frame(source="raw"):
     rows = []
     for skill, center in (("beginner", 160.0), ("advanced", 135.0)):
         for i in range(8):
-            r = {n: float(i) for n in FEATURE_NAMES + JOINT_COLUMNS}
-            r["knee_angle_impact"] = center + i
+            r = {n: float(i) for n in FEATURE_NAMES + CORE_COLUMNS + JOINT_COLUMNS}
+            r["core_knee_angle_impact"] = center + i
             rows.append({"name": f"{skill}_{i}", "skill": skill, "person": f"{skill}{i % 4}", "source": source, **r})
     return pd.DataFrame(rows)
 
@@ -39,6 +40,15 @@ def test_level_ranges_are_quartiles():
     assert knee["max"] == pytest.approx(np.percentile(160 + np.arange(8), 75))
     assert levels["advanced"]["people"] == 4
     assert list(levels["advanced"]["joints"]) == JOINT_NAMES
+
+
+def test_core_ranges_use_values_measured_like_scoring():
+    """채점은 SwingData.core 로 하므로 기준 범위도 core_ 열로 만들어야 한다 (특징값과 재는 방법이 다름)."""
+    df = frame()
+    df["elbow_angle_impact"], df["core_elbow_angle_impact"] = 40.0, 160.0
+    metrics = level_ranges(df)["beginner"]["metrics"]
+    assert metrics["elbow_angle_impact"]["median"] == 160.0
+    assert metrics["elbow_angle_backswing"]["median"] == 3.5  # 나머지는 특징값 그대로
 
 
 def test_choose_rows_prefers_raw_over_thetis():

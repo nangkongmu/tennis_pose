@@ -30,7 +30,8 @@ def test_setup_check_no_person(client, auth, monkeypatch):
 
 
 def test_setup_check_bad_image_and_login(client, auth):
-    r = client.post("/api/v1/setup-check", headers=auth, files={"image": ("f.jpg", b"nope", "image/jpeg")})
-    assert r.status_code == 400
+    for bad in (b"nope", b""):
+        r = client.post("/api/v1/setup-check", headers=auth, files={"image": ("f.jpg", bad, "image/jpeg")})
+        assert r.status_code == 400
     r = client.post("/api/v1/setup-check", files={"image": ("f.jpg", jpeg(), "image/jpeg")})
     assert r.status_code == 401

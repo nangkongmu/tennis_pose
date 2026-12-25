@@ -1,6 +1,7 @@
 """관절 추출과 보정 (분석 파이프라인 1~2단계).
 
 - extract_landmarks: 영상에서 프레임마다 33개 관절 (x, y, z, 신뢰도)를 뽑는다.
+- fix_swapped_sides (side_fixer.py): 왼쪽·오른쪽이 뒤바뀐 프레임을 되돌린다.
 - fill_low_confidence: 신뢰도 0.5 미만 관절은 앞뒤 프레임으로 채운다.
 - smooth: 이동 평균으로 떨림을 줄인다.
 - mirror_left_handed: 왼손잡이는 좌우를 뒤집어 오른손잡이처럼 만든다.
@@ -20,6 +21,7 @@ from pathlib import Path
 import numpy as np
 
 from analysis.landmarks import LEFT_RIGHT_PAIRS, NUM_LANDMARKS
+from analysis.side_fixer import fix_swapped_sides
 
 CONFIDENCE_THRESHOLD = 0.5
 
@@ -170,8 +172,9 @@ def preprocess(
     threshold: float = CONFIDENCE_THRESHOLD,
     smooth_window: int = 5,
 ) -> PoseSequence:
-    """보정 단계 전체: 신뢰도 낮은 관절 채우기 → 이동 평균 → (왼손잡이면) 좌우 반전."""
-    lm = fill_low_confidence(seq.landmarks, threshold)
+    """보정 단계 전체: 뒤바뀐 좌우 되돌리기 → 신뢰도 낮은 관절 채우기 → 이동 평균 → (왼손잡이면) 좌우 반전."""
+    lm = fix_swapped_sides(seq.landmarks, seq.fps)
+    lm = fill_low_confidence(lm, threshold)
     lm = smooth(lm, smooth_window)
     if left_handed:
         lm = mirror_left_handed(lm, seq.width)

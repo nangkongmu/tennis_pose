@@ -98,6 +98,9 @@ python -m analysis.coach data/thetis/forehand_flat/p5_foreflat_s1.avi --level in
 백스윙·임팩트·팔로스루마다 재서 기준과 비교합니다. 총점에는 들어가지 않고, 잘 안 보이는 관절은 "안 보임"으로 둡니다.
 계산은 `analysis/joints.py`, 앱에서는 결과 화면 맨 아래 "관절별 자세히 보기"에 나옵니다.
 
+왼쪽·오른쪽 바로잡기: 옆에서 찍으면 두 팔·두 다리가 겹쳐 MediaPipe 가 몇 프레임씩 좌우를 바꿔 부를 때가 있습니다.
+`analysis/side_fixer.py` 가 이런 프레임을 찾아 자동으로 되돌립니다. 뒤바뀐 채로 약 0.3초 넘게 이어지면 고치지 못할 수 있습니다.
+
 ## 서버 켜기 (Docker)
 Docker Desktop 을 켠 뒤, 저장소 폴더에서:
 ```powershell

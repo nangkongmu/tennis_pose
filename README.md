@@ -16,9 +16,9 @@ cd tennis_pose
 py -3.12 -m venv venv
 .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-copy .env.example .env
 
 # 2. 서버 켜기 (Docker Desktop 먼저 켜기. 코드가 바뀌었으면 --build)
+python server/scripts/secure_env.py   # ★ .env 를 만들고 비밀번호를 무작위 값으로 바꿈
 docker compose up -d --build
 
 # 3. 통합 테스트: 서버가 처음부터 끝까지 도는지 확인 (아래 "통합 테스트" 참고)
@@ -104,7 +104,7 @@ python -m analysis.coach data/thetis/forehand_flat/p5_foreflat_s1.avi --level in
 ## 서버 켜기 (Docker)
 Docker Desktop 을 켠 뒤, 저장소 폴더에서:
 ```powershell
-copy .env.example .env          # 처음 한 번만 (이미 있으면 건너뛰기)
+python server/scripts/secure_env.py   # 처음 한 번만: .env 를 만들고 비밀번호를 무작위 값으로 바꿈
 docker compose up -d --build    # DB·Redis·MinIO·API·분석 워커 5개가 켜짐 (처음엔 5~10분)
 docker compose ps               # 모두 Up 인지 확인
 ```
@@ -130,7 +130,10 @@ python server/scripts/try_upload.py data/thetis/forehand_flat/p1_foreflat_s1.avi
 - 그 밖에: `GET /analyses?page=1` 이력, `GET /analyses/stats` 추이, `DELETE /videos/{id}`, `GET /references`
 
 피드백은 규칙 문장만 씁니다 (Claude API 안 씀, `source` 는 항상 `rule`).
-폰에서 접속하려면 `.env` 의 `S3_PUBLIC_ENDPOINT_URL` 을 `http://PC의IP:9000` 으로 바꾸고 `docker compose up -d` 를 다시 하세요.
+서버는 이 PC 에서만 접속됩니다. USB 로 연결한 폰은 `adb reverse` 로 접속하니 그대로 쓰면 됩니다.
+같은 와이파이의 폰에서 USB 없이 접속하려면 `.env` 에 `BIND_ADDRESS=0.0.0.0` 과 `S3_PUBLIC_ENDPOINT_URL=http://PC의IP:9000` 을 넣고 `docker compose up -d` 를 다시 하세요. 다른 기기도 접속할 수 있게 되니 믿을 수 있는 네트워크에서만 쓰세요.
+
+`.env` 의 `POSTGRES_PASSWORD` 는 직접 고치지 마세요. 이미 만들어진 DB 에는 적용되지 않습니다. `python server/scripts/secure_env.py` 가 DB 와 `.env` 를 같이 바꿔 줍니다.
 
 ### 서버 테스트
 ```powershell

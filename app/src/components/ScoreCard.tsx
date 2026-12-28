@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { MetricOut } from '../api/types';
 import { formatValue, metricLabel, scoreColor } from '../utils/labels';
-import { C } from './ui';
+import { C, DISPLAY } from './ui';
 
 export default function ScoreCard({ metric }: { metric: MetricOut }) {
   const color = scoreColor(metric.score);
@@ -14,7 +14,7 @@ export default function ScoreCard({ metric }: { metric: MetricOut }) {
     <View style={styles.row}>
       <View style={styles.top}>
         <Text style={styles.name}>{metricLabel(metric.code)}</Text>
-        <Text style={[styles.score, { color }]}>{metric.score === null ? '-' : `${metric.score}점`}</Text>
+        <Text style={[styles.score, { color }]}>{metric.score ?? '-'}</Text>
       </View>
       <View style={styles.bar}>
         <View style={[styles.fill, { width: `${metric.score ?? 0}%`, backgroundColor: color }]} />
@@ -25,11 +25,11 @@ export default function ScoreCard({ metric }: { metric: MetricOut }) {
 }
 
 const styles = StyleSheet.create({
-  row: { gap: 4, paddingVertical: 4 },
-  top: { flexDirection: 'row', justifyContent: 'space-between' },
-  name: { fontSize: 15, fontWeight: '600', color: C.text },
-  score: { fontSize: 15, fontWeight: '700' },
-  bar: { height: 8, backgroundColor: C.line, borderRadius: 4, overflow: 'hidden' },
-  fill: { height: 8 },
-  sub: { color: C.sub, fontSize: 12 },
+  row: { gap: 5, paddingVertical: 5 },
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
+  name: { fontSize: 16, fontWeight: '600', color: C.text, paddingBottom: 2 },
+  score: { ...DISPLAY, fontSize: 26, lineHeight: 32 },
+  bar: { height: 12, backgroundColor: C.bg, borderRadius: 6, overflow: 'hidden' },
+  fill: { height: 12, borderRadius: 6 },
+  sub: { color: C.sub, fontSize: 13 },
 });

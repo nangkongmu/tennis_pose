@@ -3,19 +3,18 @@
  * '비교하기'를 누르고 두 개를 고르면 나란히 비교 화면으로 간다.
  */
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import type { AnalysisListItem, StatsOut } from '../api/types';
+import { BouncingBall } from '../components/art';
+import Icon from '../components/Icon';
 import TrendChart from '../components/TrendChart';
-import { Button, C, Card, ErrorText, Page } from '../components/ui';
+import { Button, C, Card, Chips, DISPLAY, ErrorText, Heading, Page } from '../components/ui';
 import { useAppStore } from '../store/useAppStore';
 import { METRIC_LABELS, STATUS_LABELS, formatDate, scoreColor } from '../utils/labels';
 import { scoreChange } from '../utils/trend';
 
-const TABS: { code: string; label: string }[] = [
-  { code: 'total', label: '총점' },
-  ...Object.entries(METRIC_LABELS).map(([code, label]) => ({ code, label })),
-];
+const TABS: [string, string][] = [['total', '총점'], ...Object.entries(METRIC_LABELS)];
 
 export default function HistoryScreen() {
   const { api, go } = useAppStore();
@@ -71,28 +70,20 @@ export default function HistoryScreen() {
   return (
     <Page title="분석 기록">
       <ErrorText message={error} />
-      <Card>
-        <Text style={styles.h}>점수 변화</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
-          {TABS.map((t) => (
-            <Pressable key={t.code} onPress={() => setTab(t.code)}
-              style={[styles.tab, tab === t.code && styles.tabOn]}>
-              <Text style={[styles.tabText, tab === t.code && styles.tabTextOn]}>{t.label}</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-        {!stats && !error ? <ActivityIndicator color={C.primary} /> : null}
-        {stats ? <TrendChart key={tab} points={series} width={width - 32 - 32} /> : null}
+      <Card title="점수 변화">
+        <Chips scroll options={TABS} value={tab} onChange={setTab} />
+        {!stats && !error ? <BouncingBall /> : null}
+        {stats ? <TrendChart key={tab} points={series} width={width - 32 - 36} /> : null}
         {change !== null ? (
           <Text style={styles.sub}>
-            처음보다 {change > 0 ? `${change}점 올랐어요 👍` : change < 0 ? `${-change}점 내려갔어요` : '그대로예요'}
+            처음보다 {change > 0 ? `${change}점 올랐어요` : change < 0 ? `${-change}점 내려갔어요` : '그대로예요'}
           </Text>
         ) : null}
       </Card>
 
       <View style={styles.listHead}>
-        <Text style={styles.h}>지난 분석</Text>
-        <Pressable onPress={() => { setComparing(!comparing); setPicked([]); }} hitSlop={8}>
+        <Heading>지난 분석</Heading>
+        <Pressable onPress={() => { setComparing(!comparing); setPicked([]); }} style={styles.linkBtn} accessibilityRole="button">
           <Text style={styles.link}>{comparing ? '취소' : '두 스윙 비교하기'}</Text>
         </Pressable>
       </View>
@@ -101,19 +92,20 @@ export default function HistoryScreen() {
       ) : null}
       {comparing && picked.length === 2 ? <Button title="나란히 비교" onPress={openCompare} /> : null}
 
-      {!items && !error ? <ActivityIndicator color={C.primary} /> : null}
+      {!items && !error ? <BouncingBall /> : null}
       {items && items.length === 0 ? <Text style={styles.sub}>아직 분석한 영상이 없어요</Text> : null}
       {items?.map((it) => {
         const on = picked.includes(it.id);
         return (
           <Pressable key={it.id} onPress={() => onItem(it)}>
             <View style={[styles.item, on && styles.itemOn, comparing && it.status !== 'done' && { opacity: 0.4 }]}>
-              <View>
-                <Text style={styles.title}>{comparing ? (on ? '☑ ' : '☐ ') : ''}포핸드 #{it.id}</Text>
+              {comparing ? <Icon name={on ? 'boxOn' : 'box'} color={on ? C.clay : C.sub} size={26} /> : null}
+              <View style={{ flex: 1 }}>
+                <Text style={styles.title}>포핸드 #{it.id}</Text>
                 <Text style={styles.sub}>{formatDate(it.created_at)} · {STATUS_LABELS[it.status]}</Text>
               </View>
               <Text style={[styles.score, { color: scoreColor(it.total_score) }]}>
-                {it.total_score !== null ? `${it.total_score}점` : '-'}
+                {it.total_score ?? '-'}
               </Text>
             </View>
           </Pressable>
@@ -127,20 +119,15 @@ export default function HistoryScreen() {
 }
 
 const styles = StyleSheet.create({
-  h: { fontSize: 17, fontWeight: '700', color: C.text },
-  tabs: { gap: 6 },
-  tab: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, borderWidth: 1, borderColor: C.line },
-  tabOn: { backgroundColor: C.primary, borderColor: C.primary },
-  tabText: { color: C.sub, fontSize: 13 },
-  tabTextOn: { color: '#fff', fontWeight: '600' },
-  listHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
-  link: { color: C.primary, fontSize: 14, fontWeight: '600' },
+  listHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 },
+  linkBtn: { minHeight: 44, justifyContent: 'center' },
+  link: { color: C.clay, fontSize: 15, fontWeight: '700' },
   item: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    backgroundColor: C.card, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: C.line,
+    flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 76,
+    backgroundColor: C.card, borderRadius: 16, paddingHorizontal: 18, paddingVertical: 12, borderWidth: 2, borderColor: C.card,
   },
-  itemOn: { borderColor: C.primary, borderWidth: 2 },
-  title: { fontSize: 16, fontWeight: '600', color: C.text },
-  sub: { color: C.sub, fontSize: 13 },
-  score: { fontSize: 22, fontWeight: '800' },
+  itemOn: { borderColor: C.clay },
+  title: { fontSize: 17, fontWeight: '700', color: C.text },
+  sub: { color: C.sub, fontSize: 14 },
+  score: { ...DISPLAY, fontSize: 36, lineHeight: 44 },
 });

@@ -1,4 +1,4 @@
-import { formatValue, levelLabel, metricLabel, scoreColor, setupWarnings } from '../utils/labels';
+import { formatValue, levelLabel, metricLabel, scoreColor, scoreColorOnDark, setupWarnings } from '../utils/labels';
 
 describe('labels', () => {
   it('지표 이름', () => {
@@ -17,6 +17,11 @@ describe('labels', () => {
     expect(scoreColor(60)).toBe('#E37400');
     expect(scoreColor(10)).toBe('#D93025');
     expect(scoreColor(null)).toBe('#9AA0A6');
+  });
+  it('짙은 바탕 점수 색도 같은 점수에서 바뀐다', () => {
+    const steps = [null, 0, 49, 50, 79, 80, 100];
+    const change = (f: (s: number | null) => string) => steps.slice(1).map((s, i) => f(s) !== f(steps[i]));
+    expect(change(scoreColorOnDark)).toEqual(change(scoreColor));
   });
   it('값 표시', () => {
     expect(formatValue('elbow_angle', 152.6)).toBe('153°');

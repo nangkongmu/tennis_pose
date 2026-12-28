@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { JointOut, JointPhase } from '../api/types';
 import { JOINT_PHASES, jointStatus, jointValueText } from '../utils/joints';
-import { C, Card } from './ui';
+import { C, Card, Chips } from './ui';
 
 export default function JointDetail({ joints, provisional, selected, onSelect }: {
   joints: JointOut[];
@@ -14,32 +14,28 @@ export default function JointDetail({ joints, provisional, selected, onSelect }:
 }) {
   const [phase, setPhase] = useState<JointPhase>('impact');
   return (
-    <Card>
-      <Text style={styles.h}>관절별 자세히 보기</Text>
-      <View style={styles.tabs}>
-        {JOINT_PHASES.map((p) => (
-          <Pressable key={p.code} onPress={() => setPhase(p.code)} style={[styles.tab, phase === p.code && styles.tabOn]}>
-            <Text style={[styles.tabText, phase === p.code && styles.tabTextOn]}>{p.label}</Text>
-          </Pressable>
-        ))}
-      </View>
+    <Card title="관절별 자세히 보기">
+      <Chips options={JOINT_PHASES.map((p): [JointPhase, string] => [p.code, p.label])} value={phase} onChange={setPhase} />
+      <View>
       {joints.map((j) => {
         const cell = j.phases[phase];
         const s = jointStatus(cell);
         const on = selected === j.code;
         return (
           <Pressable key={j.code} onPress={() => onSelect(on ? null : j.code)} style={[styles.row, on && styles.rowOn]}>
-            <View style={styles.top}>
+            <View style={{ flex: 1 }}>
               <Text style={styles.name}>{j.name}</Text>
-              <Text style={[styles.status, { color: s.color }]}>{s.label}</Text>
+              <Text style={styles.sub}>{jointValueText(cell)}</Text>
             </View>
-            <Text style={styles.sub}>{jointValueText(cell)}</Text>
+            <View style={[styles.dot, { backgroundColor: s.color }]} />
+            <Text style={[styles.status, { color: s.color }]}>{s.label}</Text>
           </Pressable>
         );
       })}
+      </View>
       <Text style={styles.note}>
         총점에는 들어가지 않아요. 관절을 누르면 위 모범 동작에서 빨갛게 보여요.
-        {provisional ? '\n※ 정면 영상으로 만든 임시 기준이라, 옆에서 찍은 영상은 다르게 나올 수 있어요.'
+        {provisional ? '\n정면 영상으로 만든 임시 기준이라, 옆에서 찍은 영상은 다르게 나올 수 있어요.'
           : '\n알카라스 스윙 몇 개로 만든 기준이라 아직 넉넉하지 않아요. 참고로 봐 주세요.'}
       </Text>
     </Card>
@@ -47,17 +43,14 @@ export default function JointDetail({ joints, provisional, selected, onSelect }:
 }
 
 const styles = StyleSheet.create({
-  h: { fontSize: 17, fontWeight: '700', color: C.text },
-  tabs: { flexDirection: 'row', gap: 6 },
-  tab: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, borderWidth: 1, borderColor: C.line },
-  tabOn: { backgroundColor: C.primary, borderColor: C.primary },
-  tabText: { color: C.sub, fontSize: 13 },
-  tabTextOn: { color: '#fff', fontWeight: '600' },
-  row: { borderRadius: 8, borderWidth: 1, borderColor: C.line, padding: 10, gap: 2 },
-  rowOn: { borderColor: C.danger, backgroundColor: '#FCE8E6' },
-  top: { flexDirection: 'row', justifyContent: 'space-between' },
-  name: { fontSize: 15, fontWeight: '600', color: C.text },
+  row: {
+    flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 60, paddingVertical: 9, paddingHorizontal: 10,
+    marginHorizontal: -10, borderBottomWidth: 1, borderBottomColor: C.line,
+  },
+  rowOn: { backgroundColor: C.dangerBg, borderRadius: 10, borderBottomColor: 'transparent' },
+  name: { fontSize: 16, fontWeight: '600', color: C.text },
+  dot: { width: 9, height: 9, borderRadius: 5 },
   status: { fontSize: 14, fontWeight: '700' },
   sub: { color: C.sub, fontSize: 13 },
-  note: { color: C.sub, fontSize: 12, lineHeight: 18 },
+  note: { color: C.sub, fontSize: 13, lineHeight: 19 },
 });

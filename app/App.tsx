@@ -1,9 +1,11 @@
 /** 앱 시작점: 저장된 로그인 확인 후 지금 화면(stack 맨 위)을 그린다. */
+import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { ActivityIndicator, BackHandler, View } from 'react-native';
+import { BackHandler, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { BouncingBall } from './src/components/art';
 import CameraScreen from './src/screens/CameraScreen';
 import CompareScreen from './src/screens/CompareScreen';
 import DemoScreen from './src/screens/DemoScreen';
@@ -13,6 +15,7 @@ import LoginScreen from './src/screens/LoginScreen';
 import ResultScreen from './src/screens/ResultScreen';
 import UploadScreen from './src/screens/UploadScreen';
 import { type Screen, useAppStore } from './src/store/useAppStore';
+import { C } from './src/theme';
 
 function CurrentScreen({ screen }: { screen: Screen }) {
   switch (screen.name) {
@@ -37,6 +40,7 @@ function CurrentScreen({ screen }: { screen: Screen }) {
 
 export default function App() {
   const { ready, init, stack, back } = useAppStore();
+  const [fontReady, fontError] = useFonts({ BlackHanSans: require('./assets/fonts/BlackHanSans.ttf') });
 
   useEffect(() => {
     init();
@@ -50,12 +54,12 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
-      {ready ? (
+      <StatusBar style="light" />
+      {ready && (fontReady || fontError) ? (
         <CurrentScreen screen={stack[stack.length - 1]} />
       ) : (
-        <View style={{ flex: 1, justifyContent: 'center' }}>
-          <ActivityIndicator size="large" />
+        <View style={{ flex: 1, justifyContent: 'center', backgroundColor: C.clay }}>
+          <BouncingBall size={56} shadow={C.clayDark} />
         </View>
       )}
     </SafeAreaProvider>

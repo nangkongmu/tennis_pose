@@ -56,6 +56,14 @@ export function scoreColor(score: number | null | undefined): string {
   return '#D93025';
 }
 
+/** 짙은 초록 바탕 위의 점수 색. 나누는 기준은 scoreColor 와 같다. */
+export function scoreColorOnDark(score: number | null | undefined): string {
+  if (score === null || score === undefined) return '#C4D6CB';
+  if (score >= 80) return '#DDF247';
+  if (score >= 50) return '#FFB454';
+  return '#FF8A78';
+}
+
 export function formatValue(code: string, value: number | null): string {
   if (value === null) return '-';
   const unit = METRIC_UNITS[code] ?? '';

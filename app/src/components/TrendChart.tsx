@@ -1,12 +1,12 @@
 /** 점수 추이 꺾은선 그래프 (선 하나). 점을 누르면 그 날짜·점수를 보여준다. */
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Line, Polyline, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Line, Polygon, Polyline, Text as SvgText } from 'react-native-svg';
 
 import type { StatPoint } from '../api/types';
 import { formatDate } from '../utils/labels';
 import { chartPoints } from '../utils/trend';
-import { C } from './ui';
+import { C, DISPLAY } from './ui';
 
 const H = 160;
 const PAD = 14;
@@ -23,7 +23,7 @@ export default function TrendChart({ points, width }: { points: StatPoint[]; wid
   return (
     <View>
       <Text style={styles.readout}>
-        {formatDate(sel.date)} · <Text style={styles.readoutNum}>{sel.score}점</Text>
+        <Text style={styles.readoutNum}>{sel.score}</Text>점  {formatDate(sel.date)}
       </Text>
       <Svg width={width} height={H}>
         {[0, 50, 100].map((v) => (
@@ -34,15 +34,19 @@ export default function TrendChart({ points, width }: { points: StatPoint[]; wid
         {[0, 50, 100].map((v) => (
           <Line key={`g${v}`} x1={AXIS_W} x2={width} y1={yOf(v)} y2={yOf(v)} stroke={C.line} strokeWidth={1} />
         ))}
+        {pts.length > 1 ? (
+          <Polygon opacity={0.13} fill={C.clay}
+            points={[`${pts[0].x + AXIS_W},${yOf(0)}`, ...pts.map((p) => `${p.x + AXIS_W},${p.y}`), `${pts[pts.length - 1].x + AXIS_W},${yOf(0)}`].join(' ')} />
+        ) : null}
         <Polyline
           points={pts.map((p) => `${p.x + AXIS_W},${p.y}`).join(' ')}
-          fill="none" stroke={C.primary} strokeWidth={2} strokeLinejoin="round"
+          fill="none" stroke={C.clay} strokeWidth={4} strokeLinejoin="round"
         />
         {pts.map((p) => (
           <Circle
             key={p.analysisId}
-            cx={p.x + AXIS_W} cy={p.y} r={p === sel ? 6 : 4}
-            fill={p === sel ? C.primary : C.card} stroke={C.primary} strokeWidth={2}
+            cx={p.x + AXIS_W} cy={p.y} r={p === sel ? 9 : 5}
+            fill={p === sel ? C.ball : C.card} stroke={C.clay} strokeWidth={3}
           />
         ))}
         {/* 누르기 쉽게 점보다 큰 투명 영역 */}
@@ -57,6 +61,6 @@ export default function TrendChart({ points, width }: { points: StatPoint[]; wid
 
 const styles = StyleSheet.create({
   empty: { color: C.sub, fontSize: 14, paddingVertical: 12 },
-  readout: { color: C.sub, fontSize: 13 },
-  readoutNum: { color: C.text, fontWeight: '700' },
+  readout: { color: C.sub, fontSize: 14 },
+  readoutNum: { ...DISPLAY, color: C.text, fontSize: 34 },
 });

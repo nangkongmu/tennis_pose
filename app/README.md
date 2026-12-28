@@ -45,7 +45,8 @@ npm run typecheck  # 타입 검사
 - `src/screens/` Login, Home, Camera(촬영 가이드), Upload, Result, History(기록·추이), Compare(두 스윙 비교), Demo
 - `src/camera/setupChecker.ts` 촬영 조건(수평·흔들림) 판정
 - `src/utils/trend.ts` 추이 그래프 좌표, 비교 표
-- `src/components/` DemoPlayer(모범 동작), ScoreCard, ui
+- `src/theme.ts` 앱 전체 색과 제목 글꼴 (색을 바꾸려면 여기만 고치면 됨)
+- `src/components/` DemoPlayer(모범 동작), ScoreCard, ui(버튼·카드·화면 틀), art(선수·공·코트 그림), Icon
 - `src/avatar/` 스켈레톤 계산(skeleton.ts), 기준 스윙 불러오기
 - `src/api/` 서버 통신, 응답 타입 (server/app/schemas 와 맞춤)
 - `src/store/` Zustand (토큰·서버 주소·화면)

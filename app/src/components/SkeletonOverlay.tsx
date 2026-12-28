@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native';
 import Svg, { Circle, Line } from 'react-native-svg';
 
 import { DRAWN_JOINTS, SKELETON_EDGES } from '../avatar/skeleton';
+import { C } from '../theme';
 
 const MIN_VIS = 0.5;
 
@@ -20,7 +21,7 @@ export default function SkeletonOverlay({ landmarks, width, height }: {
             key={`${a}-${b}`}
             x1={p(a)[0] * width} y1={p(a)[1] * height}
             x2={p(b)[0] * width} y2={p(b)[1] * height}
-            stroke="#00E5FF" strokeWidth={3}
+            stroke={C.ball} strokeWidth={4} strokeLinecap="round"
           />
         ) : null,
       )}

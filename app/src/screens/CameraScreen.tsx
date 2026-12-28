@@ -27,8 +27,9 @@ import {
   setupSummary,
   shakiness,
 } from '../camera/setupChecker';
+import Icon from '../components/Icon';
 import SkeletonOverlay from '../components/SkeletonOverlay';
-import { Button, C, ErrorText, Page } from '../components/ui';
+import { Button, C, Card, DISPLAY, ErrorText, Page } from '../components/ui';
 import { currentScreen, useAppStore } from '../store/useAppStore';
 
 const CHECK_INTERVAL_MS = 700;
@@ -238,10 +239,11 @@ export default function CameraScreen() {
     }
   }
 
-  if (!permission) return <Page title="촬영"><Text>카메라 준비 중…</Text></Page>;
+  if (!permission) return <Page title="촬영"><Text style={styles.sub}>카메라 준비 중…</Text></Page>;
   if (!permission.granted) {
     return (
       <Page title="촬영">
+        <Card title="카메라를 켜 주세요">
         <Text style={styles.sub}>스윙을 찍으려면 카메라 권한이 필요해요.</Text>
         {permission.canAskAgain ? (
           <Button title="카메라 허용하기" onPress={requestPermission} />
@@ -252,15 +254,16 @@ export default function CameraScreen() {
             <Button title="다시 확인" kind="ghost" onPress={requestPermission} />
           </>
         )}
+        </Card>
       </Page>
     );
   }
 
   const passed = items.length > 0 && allOk(items);
-  const borderColor = phase === 'recording' ? '#D93025' : passed || phase === 'countdown' ? '#1E8E3E' : '#F9AB00';
+  const borderColor = phase === 'recording' ? '#E5262B' : passed || phase === 'countdown' ? '#2FBF5B' : '#FFC02E';
   const banner =
     phase === 'countdown' ? `${count}`
-      : phase === 'recording' ? '● 녹화 중 — 스윙하세요'
+      : phase === 'recording' ? '녹화 중! 스윙하세요'
         : phase === 'uploading' ? step ?? '올리는 중…'
           : phase === 'failed' ? (videoUri ? '영상을 올리지 못했어요' : '녹화하지 못했어요')
             : firstMessage(items) ?? '좋아요!';
@@ -291,10 +294,10 @@ export default function CameraScreen() {
       <View style={styles.panel}>
         <View style={styles.chips}>
           {items.map((it) => (
-            <View key={it.code} style={[styles.chip, { backgroundColor: it.ok ? '#E6F4EA' : '#FCE8E6' }]}>
-              <Text style={{ color: it.ok ? '#1E8E3E' : '#D93025', fontWeight: '600' }}>
-                {it.ok ? '✓' : '✗'} {it.label}
-              </Text>
+            <View key={it.code} style={[styles.chip, { backgroundColor: it.ok ? C.ball : C.forestLight }]}
+              accessible accessibilityLabel={`${it.label} ${it.ok ? '통과' : '아직'}`}>
+              <Icon name={it.ok ? 'check' : 'close'} color={it.ok ? C.text : '#FF9C8C'} size={16} width={3.4} />
+              <Text style={[styles.chipText, { color: it.ok ? C.text : C.white }]}>{it.label}</Text>
             </View>
           ))}
         </View>
@@ -321,8 +324,8 @@ export default function CameraScreen() {
               <Text style={styles.smallBtnText}>그냥 바로 찍기</Text>
             </Pressable>
           ) : null}
-          <Pressable style={styles.smallBtn} onPress={back} disabled={phase === 'uploading'}>
-            <Text style={styles.smallBtnText}>나가기</Text>
+          <Pressable style={[styles.smallBtn, styles.exitBtn]} onPress={back} disabled={phase === 'uploading'}>
+            <Text style={[styles.smallBtnText, { color: C.white }]}>나가기</Text>
           </Pressable>
         </View>
       </View>
@@ -331,20 +334,22 @@ export default function CameraScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#000' },
-  border: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderWidth: 8 },
-  bannerBox: { position: 'absolute', top: 16, left: 16, right: 16, alignItems: 'center' },
+  safe: { flex: 1, backgroundColor: C.forestDark },
+  border: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderWidth: 10 },
+  bannerBox: { position: 'absolute', top: 24, left: 20, right: 20, alignItems: 'center' },
   banner: {
-    color: '#fff', fontSize: 22, fontWeight: '700', textAlign: 'center',
-    backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10,
+    ...DISPLAY, color: C.white, fontSize: 26, lineHeight: 34, textAlign: 'center', overflow: 'hidden',
+    backgroundColor: 'rgba(10,44,33,0.82)', paddingHorizontal: 18, paddingVertical: 10, borderRadius: 14,
   },
-  countdown: { fontSize: 72, paddingHorizontal: 30 },
-  panel: { flex: 1, padding: 12, gap: 8, backgroundColor: C.bg },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14 },
-  debug: { color: C.sub, fontSize: 12 },
-  sub: { color: C.sub, fontSize: 14 },
-  row: { flexDirection: 'row', gap: 8 },
-  smallBtn: { borderWidth: 1, borderColor: C.primary, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8 },
-  smallBtnText: { color: C.primary, fontWeight: '600' },
+  countdown: { fontSize: 120, lineHeight: 140, paddingHorizontal: 40, color: C.ball },
+  panel: { flex: 1, padding: 14, gap: 10 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, minHeight: 34, borderRadius: 17 },
+  chipText: { fontSize: 14, fontWeight: '700' },
+  debug: { color: C.onDarkSub, fontSize: 12 },
+  sub: { color: C.sub, fontSize: 15, lineHeight: 22 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  smallBtn: { minHeight: 46, justifyContent: 'center', borderRadius: 23, paddingHorizontal: 20, backgroundColor: C.white },
+  exitBtn: { backgroundColor: C.forestLight },
+  smallBtnText: { color: C.text, fontSize: 15, fontWeight: '700' },
 });
